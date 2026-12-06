@@ -1,0 +1,695 @@
+{
+  "schemaVersion": "1.0.0",
+  "licenseSummary": "All external 3D models, PBR texture maps, and HDRIs bundled in public/assets are sourced from Poly Haven under CC0 1.0 Universal (Public Domain).",
+  "models": [
+    {
+      "slug": "brass-pot-large",
+      "polyHavenId": "brass_pot_01",
+      "name": "Brass Pot 01",
+      "path": "/assets/models/brass-pot-large.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 223156,
+      "sourceUrl": "https://polyhaven.com/a/brass_pot_01",
+      "author": "Rico Cilliers",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Rico Cilliers via Poly Haven (CC0)",
+      "intendedUsage": "Large hammered brass cooking pot (Qidr Mandi) on stove",
+      "bbox": {
+        "min": [
+          -0.151,
+          -0.0009,
+          -0.1509
+        ],
+        "max": [
+          0.1509,
+          0.2901,
+          0.1508
+        ],
+        "size": [
+          0.3019,
+          0.2909,
+          0.3017
+        ]
+      }
+    },
+    {
+      "slug": "brass-pot-medium",
+      "polyHavenId": "brass_pot_02",
+      "name": "Brass Pot 02",
+      "path": "/assets/models/brass-pot-medium.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 216680,
+      "sourceUrl": "https://polyhaven.com/a/brass_pot_02",
+      "author": "Rico Cilliers",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Rico Cilliers via Poly Haven (CC0)",
+      "intendedUsage": "Medium brass cooking pot on back counter",
+      "bbox": {
+        "min": [
+          -0.1833,
+          -0.0002,
+          -0.1511
+        ],
+        "max": [
+          0.1833,
+          0.1084,
+          0.1512
+        ],
+        "size": [
+          0.3667,
+          0.1085,
+          0.3023
+        ]
+      }
+    },
+    {
+      "slug": "brass-pan",
+      "polyHavenId": "brass_pan_01",
+      "name": "Brass Pan 01",
+      "path": "/assets/models/brass-pan.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 264428,
+      "sourceUrl": "https://polyhaven.com/a/brass_pan_01",
+      "author": "Rico Cilliers",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Rico Cilliers via Poly Haven (CC0)",
+      "intendedUsage": "Hammered brass frying pan for Kushnah on stove",
+      "bbox": {
+        "min": [
+          -0.0951,
+          0.0,
+          -0.3522
+        ],
+        "max": [
+          0.0961,
+          0.0525,
+          0.0975
+        ],
+        "size": [
+          0.1913,
+          0.0525,
+          0.4497
+        ]
+      }
+    },
+    {
+      "slug": "enamel-pot",
+      "polyHavenId": "pot_enamel_01",
+      "name": "Pot Enamel 01",
+      "path": "/assets/models/enamel-pot.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 399936,
+      "sourceUrl": "https://polyhaven.com/a/pot_enamel_01",
+      "author": "Kuutti Siitonen",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Kuutti Siitonen via Poly Haven (CC0)",
+      "intendedUsage": "Enamel stock pot for Maraq broth on stove",
+      "bbox": {
+        "min": [
+          -0.1315,
+          0.0001,
+          -0.0902
+        ],
+        "max": [
+          0.1315,
+          0.1784,
+          0.0902
+        ],
+        "size": [
+          0.2629,
+          0.1783,
+          0.1805
+        ]
+      }
+    },
+    {
+      "slug": "clay-haradah",
+      "polyHavenId": "ceramic_pot",
+      "name": "Ceramic Pot",
+      "path": "/assets/models/clay-haradah.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 258260,
+      "sourceUrl": "https://polyhaven.com/a/ceramic_pot",
+      "author": "Aron Łyczek",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Aron Łyczek via Poly Haven (CC0)",
+      "intendedUsage": "Earthenware clay cooking pot evoking Yemeni Haradah",
+      "bbox": {
+        "min": [
+          -0.3281,
+          -0.0009,
+          -0.2505
+        ],
+        "max": [
+          0.3281,
+          0.3708,
+          0.2512
+        ],
+        "size": [
+          0.6563,
+          0.3717,
+          0.5018
+        ]
+      }
+    },
+    {
+      "slug": "cutting-board",
+      "polyHavenId": "wooden_cutting_board",
+      "name": "Wooden Cutting Board",
+      "path": "/assets/models/cutting-board.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 236248,
+      "sourceUrl": "https://polyhaven.com/a/wooden_cutting_board",
+      "author": "Kuutti Siitonen",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Kuutti Siitonen via Poly Haven (CC0)",
+      "intendedUsage": "Hardwood cutting board on prep island",
+      "bbox": {
+        "min": [
+          -0.2242,
+          0.0001,
+          -0.1233
+        ],
+        "max": [
+          0.2257,
+          0.0413,
+          0.1234
+        ],
+        "size": [
+          0.4499,
+          0.0413,
+          0.2467
+        ]
+      }
+    },
+    {
+      "slug": "mixing-bowl",
+      "polyHavenId": "wooden_bowl_01",
+      "name": "Wooden Bowl 01",
+      "path": "/assets/models/mixing-bowl.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 470800,
+      "sourceUrl": "https://polyhaven.com/a/wooden_bowl_01",
+      "author": "Oliver Harries",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Oliver Harries via Poly Haven (CC0)",
+      "intendedUsage": "Wooden mixing bowl on prep island",
+      "bbox": {
+        "min": [
+          -0.1568,
+          0.0005,
+          -0.1539
+        ],
+        "max": [
+          0.1562,
+          0.0942,
+          0.1552
+        ],
+        "size": [
+          0.3131,
+          0.0937,
+          0.3091
+        ]
+      }
+    },
+    {
+      "slug": "serving-dish",
+      "polyHavenId": "carved_wooden_plate",
+      "name": "Carved Wooden Plate",
+      "path": "/assets/models/serving-dish.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 206432,
+      "sourceUrl": "https://polyhaven.com/a/carved_wooden_plate",
+      "author": "Jan Martens",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Jan Martens via Poly Haven (CC0)",
+      "intendedUsage": "Carved wooden serving platter on serving counter",
+      "bbox": {
+        "min": [
+          -0.1375,
+          -0.0019,
+          -0.1421
+        ],
+        "max": [
+          0.1343,
+          0.0363,
+          0.1267
+        ],
+        "size": [
+          0.2718,
+          0.0381,
+          0.2688
+        ]
+      }
+    },
+    {
+      "slug": "wooden-spoon",
+      "polyHavenId": "wooden_spoon",
+      "name": "Wooden Spoon",
+      "path": "/assets/models/wooden-spoon.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 328356,
+      "sourceUrl": "https://polyhaven.com/a/wooden_spoon",
+      "author": "Ronnie Barter",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Ronnie Barter via Poly Haven (CC0)",
+      "intendedUsage": "Wooden cooking spoon on prep island",
+      "bbox": {
+        "min": [
+          -0.0437,
+          -0.016,
+          -0.1938
+        ],
+        "max": [
+          0.0429,
+          0.0091,
+          0.0839
+        ],
+        "size": [
+          0.0867,
+          0.0251,
+          0.2776
+        ]
+      }
+    },
+    {
+      "slug": "water-jug",
+      "polyHavenId": "metal_jug",
+      "name": "Metal Jug",
+      "path": "/assets/models/water-jug.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 309268,
+      "sourceUrl": "https://polyhaven.com/a/metal_jug",
+      "author": "Anzor Lezhava",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Anzor Lezhava via Poly Haven (CC0)",
+      "intendedUsage": "Traditional metal water container (Ibriq)",
+      "bbox": {
+        "min": [
+          -0.098,
+          -0.0001,
+          -0.0977
+        ],
+        "max": [
+          0.0988,
+          0.2874,
+          0.0977
+        ],
+        "size": [
+          0.1968,
+          0.2875,
+          0.1955
+        ]
+      }
+    },
+    {
+      "slug": "brass-lantern",
+      "polyHavenId": "brass_diya_lantern",
+      "name": "Brass Diya Lantern",
+      "path": "/assets/models/brass-lantern.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 706316,
+      "sourceUrl": "https://polyhaven.com/a/brass_diya_lantern",
+      "author": "Bhargav Kubal",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Bhargav Kubal via Poly Haven (CC0)",
+      "intendedUsage": "Authentic hammered brass heritage lantern",
+      "bbox": {
+        "min": [
+          -0.0563,
+          0.0,
+          -0.0676
+        ],
+        "max": [
+          0.0667,
+          0.3808,
+          0.0554
+        ],
+        "size": [
+          0.123,
+          0.3808,
+          0.123
+        ]
+      }
+    },
+    {
+      "slug": "adani-tea-set",
+      "polyHavenId": "tea_set_01",
+      "name": "Tea Set 01",
+      "path": "/assets/models/adani-tea-set.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 1103744,
+      "sourceUrl": "https://polyhaven.com/a/tea_set_01",
+      "author": "James Ray Cock, Rico Cilliers, Jurita Burger",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: James Ray Cock, Rico Cilliers, Jurita Burger via Poly Haven (CC0)",
+      "intendedUsage": "Traditional hospitality tea set on upper wall shelf",
+      "bbox": {
+        "min": [
+          -0.4406,
+          -0.0008,
+          -0.2836
+        ],
+        "max": [
+          0.4778,
+          0.1642,
+          0.2003
+        ],
+        "size": [
+          0.9185,
+          0.165,
+          0.4839
+        ]
+      }
+    },
+    {
+      "slug": "wicker-basket",
+      "polyHavenId": "wicker_basket_01",
+      "name": "Wicker Basket 01",
+      "path": "/assets/models/wicker-basket.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 863952,
+      "sourceUrl": "https://polyhaven.com/a/wicker_basket_01",
+      "author": "Kuutti Siitonen",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Kuutti Siitonen via Poly Haven (CC0)",
+      "intendedUsage": "Woven reed produce basket",
+      "bbox": {
+        "min": [
+          -0.1919,
+          -0.0009,
+          -0.1479
+        ],
+        "max": [
+          0.1913,
+          0.1165,
+          0.1471
+        ],
+        "size": [
+          0.3832,
+          0.1174,
+          0.295
+        ]
+      }
+    },
+    {
+      "slug": "ingredient-onion",
+      "polyHavenId": "yellow_onion",
+      "name": "Yellow Onion",
+      "path": "/assets/models/ingredient-onion.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 192140,
+      "sourceUrl": "https://polyhaven.com/a/yellow_onion",
+      "author": "Kuutti Siitonen",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Kuutti Siitonen via Poly Haven (CC0)",
+      "intendedUsage": "Fresh yellow onion ingredient on prep station",
+      "bbox": {
+        "min": [
+          -0.0368,
+          -0.0003,
+          -0.0374
+        ],
+        "max": [
+          0.0357,
+          0.0861,
+          0.0312
+        ],
+        "size": [
+          0.0725,
+          0.0864,
+          0.0686
+        ]
+      }
+    },
+    {
+      "slug": "ingredient-lemon",
+      "polyHavenId": "lemon",
+      "name": "Lemon",
+      "path": "/assets/models/ingredient-lemon.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 161816,
+      "sourceUrl": "https://polyhaven.com/a/lemon",
+      "author": "Kuutti Siitonen",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Kuutti Siitonen via Poly Haven (CC0)",
+      "intendedUsage": "Fresh lemon ingredient on prep station",
+      "bbox": {
+        "min": [
+          -0.036,
+          -0.0523,
+          -0.0347
+        ],
+        "max": [
+          0.0327,
+          0.0431,
+          0.0335
+        ],
+        "size": [
+          0.0687,
+          0.0954,
+          0.0683
+        ]
+      }
+    },
+    {
+      "slug": "ingredient-pomegranate",
+      "polyHavenId": "food_pomegranate_01",
+      "name": "Food Pomegranate 01",
+      "path": "/assets/models/ingredient-pomegranate.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 233348,
+      "sourceUrl": "https://polyhaven.com/a/food_pomegranate_01",
+      "author": "Oliver Harries",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Oliver Harries via Poly Haven (CC0)",
+      "intendedUsage": "Fresh pomegranate Yemeni produce detail",
+      "bbox": {
+        "min": [
+          -0.0597,
+          0.0003,
+          -0.0576
+        ],
+        "max": [
+          0.0545,
+          0.1153,
+          0.0577
+        ],
+        "size": [
+          0.1143,
+          0.115,
+          0.1154
+        ]
+      }
+    },
+    {
+      "slug": "ingredient-ginger",
+      "polyHavenId": "food_ginger_01",
+      "name": "Food Ginger 01",
+      "path": "/assets/models/ingredient-ginger.glb",
+      "format": "GLB (glTF 2.0 Binary)",
+      "bytes": 222268,
+      "sourceUrl": "https://polyhaven.com/a/food_ginger_01",
+      "author": "Oliver Harries",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Oliver Harries via Poly Haven (CC0)",
+      "intendedUsage": "Fresh ginger root ingredient on prep station",
+      "bbox": {
+        "min": [
+          -0.1447,
+          0.0006,
+          -0.0752
+        ],
+        "max": [
+          0.0952,
+          0.5752,
+          0.0722
+        ],
+        "size": [
+          0.2399,
+          0.5746,
+          0.1474
+        ]
+      }
+    }
+  ],
+  "textures": [
+    {
+      "slug": "wall-plaster",
+      "polyHavenId": "clay_plaster",
+      "name": "Clay Plaster",
+      "maps": {
+        "diffuse": {
+          "path": "/assets/textures/wall-plaster/diffuse.jpg",
+          "bytes": 29593
+        },
+        "normal": {
+          "path": "/assets/textures/wall-plaster/normal.jpg",
+          "bytes": 263728
+        },
+        "roughness": {
+          "path": "/assets/textures/wall-plaster/roughness.jpg",
+          "bytes": 82083
+        }
+      },
+      "format": "JPEG PBR (Diffuse / Normal GL / Roughness)",
+      "bytes": 375404,
+      "sourceUrl": "https://polyhaven.com/a/clay_plaster",
+      "author": "Amal Kumar",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Amal Kumar via Poly Haven (CC0)",
+      "intendedUsage": "Sana'a warm lime-clay plaster kitchen walls"
+    },
+    {
+      "slug": "cabinet-walnut",
+      "polyHavenId": "american_walnut_veneer",
+      "name": "American Walnut Veneer",
+      "maps": {
+        "diffuse": {
+          "path": "/assets/textures/cabinet-walnut/diffuse.jpg",
+          "bytes": 120313
+        },
+        "normal": {
+          "path": "/assets/textures/cabinet-walnut/normal.jpg",
+          "bytes": 84958
+        },
+        "roughness": {
+          "path": "/assets/textures/cabinet-walnut/roughness.jpg",
+          "bytes": 267918
+        }
+      },
+      "format": "JPEG PBR (Diffuse / Normal GL / Roughness)",
+      "bytes": 473189,
+      "sourceUrl": "https://polyhaven.com/a/american_walnut_veneer",
+      "author": "Jenelle van Heerden",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Jenelle van Heerden via Poly Haven (CC0)",
+      "intendedUsage": "Carved dark cedar/walnut kitchen cabinets and shelves"
+    },
+    {
+      "slug": "floor-terracotta",
+      "polyHavenId": "patterned_terracotta_tiling",
+      "name": "Patterned Terracotta Tiling",
+      "maps": {
+        "diffuse": {
+          "path": "/assets/textures/floor-terracotta/diffuse.jpg",
+          "bytes": 86570
+        },
+        "normal": {
+          "path": "/assets/textures/floor-terracotta/normal.jpg",
+          "bytes": 121834
+        },
+        "roughness": {
+          "path": "/assets/textures/floor-terracotta/roughness.jpg",
+          "bytes": 171875
+        }
+      },
+      "format": "JPEG PBR (Diffuse / Normal GL / Roughness)",
+      "bytes": 380279,
+      "sourceUrl": "https://polyhaven.com/a/patterned_terracotta_tiling",
+      "author": "Amal Kumar",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Amal Kumar via Poly Haven (CC0)",
+      "intendedUsage": "Warm patterned terracotta floor tiles"
+    },
+    {
+      "slug": "counter-basalt",
+      "polyHavenId": "granite_tile_02",
+      "name": "Granite Tile 02",
+      "maps": {
+        "diffuse": {
+          "path": "/assets/textures/counter-basalt/diffuse.jpg",
+          "bytes": 140550
+        },
+        "normal": {
+          "path": "/assets/textures/counter-basalt/normal.jpg",
+          "bytes": 258677
+        },
+        "roughness": {
+          "path": "/assets/textures/counter-basalt/roughness.jpg",
+          "bytes": 36177
+        }
+      },
+      "format": "JPEG PBR (Diffuse / Normal GL / Roughness)",
+      "bytes": 435404,
+      "sourceUrl": "https://polyhaven.com/a/granite_tile_02",
+      "author": "Charlotte Baglioni",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Charlotte Baglioni via Poly Haven (CC0)",
+      "intendedUsage": "Honed volcanic basalt/granite work surfaces"
+    },
+    {
+      "slug": "backsplash-stone",
+      "polyHavenId": "marble_01",
+      "name": "Marble 01",
+      "maps": {
+        "diffuse": {
+          "path": "/assets/textures/backsplash-stone/diffuse.jpg",
+          "bytes": 25368
+        },
+        "normal": {
+          "path": "/assets/textures/backsplash-stone/normal.jpg",
+          "bytes": 9816
+        },
+        "roughness": {
+          "path": "/assets/textures/backsplash-stone/roughness.jpg",
+          "bytes": 21120
+        }
+      },
+      "format": "JPEG PBR (Diffuse / Normal GL / Roughness)",
+      "bytes": 56304,
+      "sourceUrl": "https://polyhaven.com/a/marble_01",
+      "author": "Rob Tuytel",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Rob Tuytel via Poly Haven (CC0)",
+      "intendedUsage": "Warm stone backsplash accent behind spice alcove"
+    }
+  ],
+  "hdris": [
+    {
+      "slug": "warm-interior",
+      "polyHavenId": "lythwood_lounge",
+      "name": "Lythwood Lounge",
+      "path": "/assets/hdri/warm-interior.hdr",
+      "format": "Radiance HDR (1k)",
+      "bytes": 1538903,
+      "sourceUrl": "https://polyhaven.com/a/lythwood_lounge",
+      "author": "Greg Zaal",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attributionRequired": false,
+      "attributionNote": "Credit appreciated: Greg Zaal via Poly Haven (CC0)",
+      "intendedUsage": "Warm indoor image-based lighting reflections for metals and ceramics"
+    }
+  ],
+  "totals": {
+    "modelCount": 17,
+    "textureSetCount": 5,
+    "hdriCount": 1,
+    "modelsBytes": 6397148,
+    "texturesBytes": 1720580,
+    "hdrisBytes": 1538903,
+    "totalAssetsBytes": 9656631
+  }
+}

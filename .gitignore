@@ -1,0 +1,35 @@
+# Godot 4 generated & local cache files
+.godot/
+*.import.tmp
+*.translation
+
+# Godot exports & mobile builds
+build/
+export/
+*.apk
+*.aab
+*.ipa
+*.pck
+*.zip
+*.keystore
+*.jks
+export_presets.cfg
+
+# Local/session build helper & third-party non-reusable brand icon
+build_android_apk.py
+addons/godot_mcp_toolkit/icon.svg
+addons/godot_mcp_toolkit/icon.svg.import
+
+# Secrets, environment & IDE files
+.env
+.env.*
+*.secret
+*.key
+*.pem
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+*.log

@@ -1,0 +1,61 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="MATBAKH Godot Experimental Port"
+config/description="Experimental 3D physical cooking game prototype for MATBAKH featuring Adeni Zurbian vertical slice."
+run/main_scene="res://scenes/MainKitchen.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+RecipeDB="*res://scripts/cooking/recipe_db.gd"
+SimBus="*res://scripts/core/sim_bus.gd"
+SoundSynth="*res://scripts/audio/sound_synth.gd"
+MCPRuntimeServer="*res://addons/godot_mcp_toolkit/runtime/mcp_runtime_server.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/godot_mcp_toolkit/plugin.cfg")
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[layer_names]
+
+3d_physics/layer_1="surfaces"
+3d_physics/layer_2="cookware"
+3d_physics/layer_3="ingredients"
+3d_physics/layer_4="utensils"
+3d_physics/layer_5="drop_zones"
+3d_physics/layer_6="equipment_controls"
+
+[physics]
+
+3d/default_linear_damp=0.45
+3d/default_angular_damp=0.75
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=2
+environment/defaults/default_clear_color=Color(0.133, 0.102, 0.082, 1)
