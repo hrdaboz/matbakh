@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8dj7oth1vefh"
-path="res://.godot/imported/adani-tea-set_tea_set_01_metal-tea_set_01_rough.jpg-1521505b3a4e51209ba6c53d7db9922b.ctex"
+path.s3tc="res://.godot/imported/adani-tea-set_tea_set_01_metal-tea_set_01_rough.jpg-1521505b3a4e51209ba6c53d7db9922b.s3tc.ctex"
+path.etc2="res://.godot/imported/adani-tea-set_tea_set_01_metal-tea_set_01_rough.jpg-1521505b3a4e51209ba6c53d7db9922b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9d014389ec69fe06fe633907192a285c"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/adani-tea-set_tea_set_01_metal-tea_set_01_rough.jpg"
-dest_files=["res://.godot/imported/adani-tea-set_tea_set_01_metal-tea_set_01_rough.jpg-1521505b3a4e51209ba6c53d7db9922b.ctex"]
+dest_files=["res://.godot/imported/adani-tea-set_tea_set_01_metal-tea_set_01_rough.jpg-1521505b3a4e51209ba6c53d7db9922b.s3tc.ctex", "res://.godot/imported/adani-tea-set_tea_set_01_metal-tea_set_01_rough.jpg-1521505b3a4e51209ba6c53d7db9922b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

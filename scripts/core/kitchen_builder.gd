@@ -1,278 +1,19 @@
 class_name KitchenBuilder
 extends RefCounted
-## Builds the authentic Yemeni Sana'ani MATBAKH kitchen geometry, lighting,
-## static counter/island colliders (Y = 0.90m), copper washing basin, spice rack,
-## and all physical RigidBody3D InteractableItems (cookware, utensils, ingredients).
+## Builds all interactive 3D cookware, utensils, ingredients, and spice jars on top
+## of KitchenEnvironment, keeping every item physically grounded and touch-friendly.
+
+
+const KitchenEnv := preload("res://scripts/core/kitchen_environment.gd")
+const ProduceMeshes := preload("res://scripts/cooking/watertight_produce.gd")
 
 
 static func build_all(root: Node3D) -> void:
-	_build_environment_and_lights(root)
-	_build_room_architecture(root)
-	_build_counters_and_island(root)
-	_build_washing_basin(root)
+	KitchenEnv.build(root)
 	_build_cookware(root)
 	_build_utensils(root)
 	_build_prep_ingredients(root)
 	_build_spice_jars(root)
-
-
-static func _build_environment_and_lights(root: Node3D) -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	var hdr_path := "res://assets/hdri/warm-interior.hdr"
-	var hdr_tex: Texture2D = null
-	if ResourceLoader.exists(hdr_path):
-		hdr_tex = ResourceLoader.load(hdr_path) as Texture2D
-	if hdr_tex != null:
-		var pano := PanoramaSkyMaterial.new()
-		pano.panorama = hdr_tex
-		sky.sky_material = pano
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-		env.ambient_light_energy = 0.65
-	else:
-		var proc := ProceduralSkyMaterial.new()
-		proc.sky_top_color = Color("#3D2B1F")
-		proc.sky_horizon_color = Color("#D69E66")
-		proc.ground_bottom_color = Color("#241811")
-		sky.sky_material = proc
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color("#D8B894")
-		env.ambient_light_energy = 0.55
-
-	env.sky = sky
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.08
-
-	var world_env := WorldEnvironment.new()
-	world_env.name = "KitchenWorldEnv"
-	world_env.environment = env
-	root.add_child(world_env)
-
-	# Sun beam through left Sana'ani Qamariya window
-	var sun := DirectionalLight3D.new()
-	sun.name = "QamariyaSunLight"
-	sun.light_color = Color("#FFE3BD")
-	sun.light_energy = 1.55
-	sun.shadow_enabled = true
-	sun.position = Vector3(-2.6, 2.7, 1.4)
-	sun.look_at_from_position(sun.position, Vector3(0.0, 0.9, -0.5), Vector3.UP)
-	root.add_child(sun)
-
-	# Warm overhead brass pendant fill above Prep Island & Stove
-	var warm_fill := OmniLight3D.new()
-	warm_fill.name = "IslandPendantLight"
-	warm_fill.light_color = Color("#FFD199")
-	warm_fill.light_energy = 1.45
-	warm_fill.omni_range = 6.2
-	warm_fill.position = Vector3(0.35, 2.35, 0.32)
-	root.add_child(warm_fill)
-
-	var stove_fill := OmniLight3D.new()
-	stove_fill.name = "StoveWarmFill"
-	stove_fill.light_color = Color("#FFC78A")
-	stove_fill.light_energy = 1.15
-	stove_fill.omni_range = 4.5
-	stove_fill.position = Vector3(-0.7, 2.15, -1.2)
-	root.add_child(stove_fill)
-
-
-static func _build_room_architecture(root: Node3D) -> void:
-	var room := StaticBody3D.new()
-	room.name = "KitchenRoomStatic"
-	room.collision_layer = 1
-	root.add_child(room)
-
-	var floor_mat := GlbLoader.load_pbr_material("floor-terracotta", Color("#D8B89E"), Vector2(8.0, 7.0), 0.88)
-	var wall_mat := GlbLoader.load_pbr_material("wall-plaster", Color("#EEDCC8"), Vector2(3.0, 2.0), 0.92)
-	var backsplash_mat := GlbLoader.load_pbr_material("backsplash-stone", Color("#DDD0BF"), Vector2(4.5, 1.0), 0.72)
-
-	# Floor slab (Top at Y = 0.0)
-	_add_static_box(room, "Floor", Vector3(0.0, -0.05, 0.25), Vector3(5.8, 0.1, 5.0), floor_mat)
-
-	# Woven Yemeni Geometric Runner Rug visual in front of Prep Island
-	var rug_mat := StandardMaterial3D.new()
-	rug_mat.albedo_color = Color("#7A2E22")
-	rug_mat.roughness = 0.94
-	_add_visual_box(room, "YemeniRug", Vector3(0.40, 0.005, 1.32), Vector3(1.95, 0.008, 0.86), rug_mat)
-	var rug_border_mat := StandardMaterial3D.new()
-	rug_border_mat.albedo_color = Color("#C8923A")
-	rug_border_mat.roughness = 0.90
-	_add_visual_box(room, "YemeniRugInlay", Vector3(0.40, 0.009, 1.32), Vector3(1.65, 0.003, 0.56), rug_border_mat)
-
-	# Back wall (Z = -2.10), Left wall (X = -2.70), Right wall (X = +2.70) on dedicated wall body (layer 64)
-	# so surface drag raycasts (layer 1) never hit walls behind counters/pots!
-	var walls := StaticBody3D.new()
-	walls.name = "KitchenWallsStatic"
-	walls.collision_layer = 64
-	root.add_child(walls)
-	_add_static_box(walls, "BackWall", Vector3(0.0, 1.6, -2.15), Vector3(5.6, 3.2, 0.10), wall_mat)
-	_add_static_box(walls, "LeftWall", Vector3(-2.75, 1.6, 0.25), Vector3(0.10, 3.2, 4.8), wall_mat)
-	_add_static_box(walls, "RightWall", Vector3(2.75, 1.6, 0.25), Vector3(0.10, 3.2, 4.8), wall_mat)
-
-	# Stone Backsplash above Back Counter
-	_add_visual_box(room, "Backsplash", Vector3(0.0, 1.24, -2.09), Vector3(4.58, 0.68, 0.02), backsplash_mat)
-
-	# Sana'ani Qamariya Arch Window decoration on Left Wall
-	var qam_frame_mat := StandardMaterial3D.new()
-	qam_frame_mat.albedo_color = Color("#F5EDE0")
-	qam_frame_mat.roughness = 0.78
-	_add_visual_box(room, "QamariyaArch", Vector3(-2.68, 1.85, -0.45), Vector3(0.04, 0.95, 1.05), qam_frame_mat)
-	var qam_glass_mat := StandardMaterial3D.new()
-	qam_glass_mat.albedo_color = Color("#F4B844")
-	qam_glass_mat.emission_enabled = true
-	qam_glass_mat.emission = Color("#FFCA66")
-	qam_glass_mat.emission_energy_multiplier = 0.75
-	_add_visual_box(room, "QamariyaStainedGlass", Vector3(-2.66, 1.88, -0.45), Vector3(0.02, 0.72, 0.82), qam_glass_mat)
-
-	# Decorative Brass Lanterns hanging from ceiling
-	var lantern := GlbLoader.load_normalized_model("res://assets/models/brass-lantern.glb", 0.34)
-	lantern.position = Vector3(-1.35, 2.15, -1.35)
-	room.add_child(lantern)
-
-	var lantern2 := GlbLoader.load_normalized_model("res://assets/models/brass-lantern.glb", 0.32)
-	lantern2.position = Vector3(1.55, 2.15, -1.35)
-	room.add_child(lantern2)
-
-
-static func _build_counters_and_island(root: Node3D) -> void:
-	var surfaces := StaticBody3D.new()
-	surfaces.name = "KitchenCounters"
-	surfaces.collision_layer = 1
-	root.add_child(surfaces)
-
-	var walnut_mat := GlbLoader.load_pbr_material("cabinet-walnut", Color("#6B472E"), Vector2(2.0, 1.0), 0.68)
-	# Smooth honed stone countertop (no blocky checker-tile squares)
-	var basalt_mat := StandardMaterial3D.new()
-	basalt_mat.albedo_color = Color("#453E38")
-	basalt_mat.roughness = 0.42
-	basalt_mat.metallic = 0.08
-
-	# Back Countertop Unit: slab centered at Z = -1.72, Top strictly at Y = 0.90m (slab center Y = 0.88, height 0.04)
-	_add_static_box(surfaces, "BackCabinetBase", Vector3(0.0, 0.43, -1.74), Vector3(4.50, 0.86, 0.70), walnut_mat)
-	_add_static_box(surfaces, "BackCounterSlab", Vector3(0.0, 0.88, -1.72), Vector3(4.58, 0.04, 0.75), basalt_mat)
-
-	# Walnut Spice & Tea Shelves on Back Wall (Y = 1.54 & Y = 2.02)
-	_add_static_box(surfaces, "LowerWallShelf", Vector3(0.98, 1.54, -1.94), Vector3(1.42, 0.035, 0.24), walnut_mat)
-	_add_static_box(surfaces, "UpperWallShelf", Vector3(0.98, 2.02, -1.94), Vector3(1.42, 0.035, 0.24), walnut_mat)
-	_attach_shelf_badge(surfaces, "بهارات الزربيان", Vector3(0.54, 1.54, -1.815))
-	_attach_shelf_badge(surfaces, "زعفران منقوع", Vector3(0.76, 1.54, -1.815))
-	_attach_shelf_badge(surfaces, "كركم وهيل", Vector3(0.98, 1.54, -1.815))
-
-	var tea_set := GlbLoader.load_normalized_model("res://assets/models/adani-tea-set.glb", 0.44, 0.1)
-	tea_set.position = Vector3(1.18, 2.038, -1.94)
-	surfaces.add_child(tea_set)
-
-	var med_pot := GlbLoader.load_normalized_model("res://assets/models/brass-pot-medium.glb", 0.26)
-	med_pot.position = Vector3(1.98, 0.90, -1.90)
-	surfaces.add_child(med_pot)
-
-	# Prep Island Unit at [0.42, 0, 0.44]: Top strictly at Y = 0.90m (slab 1.64 x 0.04 x 0.82)
-	_add_static_box(surfaces, "PrepIslandBase", Vector3(0.42, 0.43, 0.44), Vector3(1.54, 0.86, 0.74), walnut_mat)
-	_add_static_box(surfaces, "PrepIslandSlab", Vector3(0.42, 0.88, 0.44), Vector3(1.64, 0.04, 0.82), basalt_mat)
-
-	# Hardwood Cutting Board resting on Prep Island at [0.14, 0.90, 0.44]
-	var board_model := GlbLoader.load_normalized_model("res://assets/models/cutting-board.glb", 0.44)
-	board_model.position = Vector3(0.14, 0.90, 0.44)
-	surfaces.add_child(board_model)
-	_add_static_box(surfaces, "CuttingBoardCol", Vector3(0.14, 0.916, 0.44), Vector3(0.44, 0.032, 0.24), null, false)
-
-	var board_zone := DropZone.new()
-	board_zone.zone_id = "cutting-board"
-	board_zone.zone_type = "cutting_board"
-	board_zone.indicator_radius = 0.21
-	board_zone.snap_offset = Vector3(0.0, 0.025, 0.0)
-	board_zone.position = Vector3(0.14, 0.92, 0.44)
-	var bz_col := CollisionShape3D.new()
-	var bz_shape := BoxShape3D.new()
-	bz_shape.size = Vector3(0.42, 0.14, 0.25)
-	bz_col.shape = bz_shape
-	board_zone.add_child(bz_col)
-	root.add_child(board_zone)
-
-
-static func _build_washing_basin(root: Node3D) -> void:
-	var basin := StaticBody3D.new()
-	basin.name = "CopperWashingBasin"
-	basin.position = Vector3(1.34, 0.90, -1.58)
-	basin.collision_layer = 1
-	root.add_child(basin)
-
-	var copper_mat := StandardMaterial3D.new()
-	copper_mat.albedo_color = Color("#B86B43")
-	copper_mat.metallic = 0.80
-	copper_mat.roughness = 0.30
-
-	var inner_copper := StandardMaterial3D.new()
-	inner_copper.albedo_color = Color("#5A331F")
-	inner_copper.metallic = 0.70
-	inner_copper.roughness = 0.42
-
-	# Hollow copper rim + recessed bottom so water disc is unmistakably visible
-	var rim_mesh := MeshInstance3D.new()
-	var rim_torus := TorusMesh.new()
-	rim_torus.inner_radius = 0.138
-	rim_torus.outer_radius = 0.165
-	rim_mesh.mesh = rim_torus
-	rim_mesh.material_override = copper_mat
-	rim_mesh.position.y = 0.098
-	basin.add_child(rim_mesh)
-
-	var outer_wall := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.158
-	cyl.bottom_radius = 0.12
-	cyl.height = 0.088
-	outer_wall.mesh = cyl
-	outer_wall.material_override = copper_mat
-	outer_wall.position.y = 0.044
-	basin.add_child(outer_wall)
-
-	var inner_bottom := MeshInstance3D.new()
-	var ib := CylinderMesh.new()
-	ib.top_radius = 0.145
-	ib.bottom_radius = 0.145
-	ib.height = 0.008
-	inner_bottom.mesh = ib
-	inner_bottom.material_override = inner_copper
-	inner_bottom.position.y = 0.090
-	basin.add_child(inner_bottom)
-
-	var water_mesh := MeshInstance3D.new()
-	var wcyl := CylinderMesh.new()
-	wcyl.top_radius = 0.140
-	wcyl.bottom_radius = 0.138
-	wcyl.height = 0.010
-	water_mesh.mesh = wcyl
-	var wmat := StandardMaterial3D.new()
-	wmat.albedo_color = Color(0.38, 0.78, 0.90, 0.84)
-	wmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	wmat.roughness = 0.08
-	water_mesh.material_override = wmat
-	water_mesh.position.y = 0.098
-	basin.add_child(water_mesh)
-
-	var bcol := CollisionShape3D.new()
-	var bshape := CylinderShape3D.new()
-	bshape.radius = 0.16
-	bshape.height = 0.105
-	bcol.shape = bshape
-	bcol.position.y = 0.0525
-	basin.add_child(bcol)
-
-	var wash_zone := DropZone.new()
-	wash_zone.zone_id = "washing-basin"
-	wash_zone.zone_type = "washing_basin"
-	wash_zone.indicator_radius = 0.17
-	wash_zone.snap_offset = Vector3(0.0, 0.10, 0.0)
-	wash_zone.position = Vector3(1.34, 0.98, -1.58)
-	var wz_col := CollisionShape3D.new()
-	var wz_shape := CylinderShape3D.new()
-	wz_shape.radius = 0.18
-	wz_shape.height = 0.18
-	wz_col.shape = wz_shape
-	wash_zone.add_child(wz_col)
-	root.add_child(wash_zone)
 
 
 static func _build_cookware(root: Node3D) -> void:
@@ -309,6 +50,17 @@ static func _build_cookware(root: Node3D) -> void:
 			"max_h": 0.09,
 			"zone_type": "cookware",
 			"rot_y": PI * 0.15,
+		},
+		{
+			"id": "brass-pot-medium",
+			"name_ar": "إبريق الغلي النحاسي",
+			"glb": "res://assets/models/brass-pot-medium.glb",
+			"size": 0.25,
+			"pos": Vector3(1.98, 0.90, -1.88),
+			"inner_r": 0.085,
+			"max_h": 0.075,
+			"zone_type": "cookware",
+			"rot_y": 0.0,
 		},
 		{
 			"id": "clay-haradah",
@@ -354,7 +106,7 @@ static func _build_cookware(root: Node3D) -> void:
 		item.position = v["pos"]
 		item.carry_height_offset = 0.24
 		item.mass = 2.4
-		item.freeze = true # Pots begin neatly seated on stove grates/counter until grabbed
+		item.freeze = true
 		item.add_to_group("interactable_items")
 
 		var cs := CollisionShape3D.new()
@@ -376,8 +128,7 @@ static func _build_cookware(root: Node3D) -> void:
 			model = split_res2["body"]
 			extracted_lid = split_res2["lid"]
 
-		# Dark interior pot bottom so open pots look genuinely recessed
-		if item.item_id in ["brass-pot-large", "enamel-pot", "clay-haradah"]:
+		if item.item_id in ["brass-pot-large", "enamel-pot", "clay-haradah", "brass-pot-medium"]:
 			var interior := MeshInstance3D.new()
 			var icyl := CylinderMesh.new()
 			icyl.top_radius = float(v["inner_r"]) * 0.94
@@ -403,7 +154,6 @@ static func _build_cookware(root: Node3D) -> void:
 
 		if extracted_lid != null:
 			if item.item_id == "brass-pot-large":
-				# Make the primary Brass Pot's lid a REAL physical draggable 3D InteractableItem!
 				var lid_item := InteractableItem.new()
 				lid_item.name = "brass-pot-lid"
 				lid_item.item_id = "brass-pot-lid"
@@ -423,7 +173,6 @@ static func _build_cookware(root: Node3D) -> void:
 				lcs.position.y = 0.04
 				lid_item.add_child(lcs)
 
-				# Shift extracted lid geometry down so its bottom sits cleanly on counter at Y=0
 				var lid_wrap := Node3D.new()
 				lid_wrap.add_child(extracted_lid)
 				extracted_lid.position.y = -0.15
@@ -436,7 +185,6 @@ static func _build_cookware(root: Node3D) -> void:
 			var lid_disc := _make_procedural_lid(float(v["inner_r"]) * 1.05, float(v["max_h"]) + 0.045, item.item_id == "clay-haradah")
 			vv.attach_lid_visual(lid_disc)
 
-		# Container DropZone riding with the vessel
 		var dz := DropZone.new()
 		dz.zone_id = "zone-%s" % item.item_id
 		dz.zone_type = String(v["zone_type"])
@@ -504,7 +252,7 @@ static func _make_procedural_lid(radius: float, y_pos: float, is_clay: bool) -> 
 
 
 static func _build_utensils(root: Node3D) -> void:
-	# 1. Chef Knife beside cutting board ([0.52, 0.90, 0.46]) — clear of board edge
+	# 1. Sculpted Chef Knife beside cutting board
 	var knife := InteractableItem.new()
 	knife.name = "chef-knife"
 	knife.item_id = "chef-knife"
@@ -518,56 +266,17 @@ static func _build_utensils(root: Node3D) -> void:
 
 	var k_col := CollisionShape3D.new()
 	var k_box := BoxShape3D.new()
-	k_box.size = Vector3(0.28, 0.05, 0.06)
+	k_box.size = Vector3(0.28, 0.036, 0.055)
 	k_col.shape = k_box
-	k_col.position.y = 0.025
+	k_col.position.y = 0.018
 	knife.add_child(k_col)
 
-	var k_vis := Node3D.new()
-	var blade := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.19, 0.004, 0.042)
-	blade.mesh = bm
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color("#D7DCE0")
-	steel.metallic = 0.92
-	steel.roughness = 0.18
-	blade.material_override = steel
-	blade.position = Vector3(-0.04, 0.022, 0.0)
-	k_vis.add_child(blade)
-
-	var handle := MeshInstance3D.new()
-	var hm := BoxMesh.new()
-	hm.size = Vector3(0.11, 0.020, 0.026)
-	handle.mesh = hm
-	var walnut := StandardMaterial3D.new()
-	walnut.albedo_color = Color("#4D3322")
-	walnut.roughness = 0.65
-	handle.material_override = walnut
-	handle.position = Vector3(0.09, 0.022, 0.0)
-	k_vis.add_child(handle)
-
-	# Brass bolster & handle rivets for close-up detail
-	var rivet_mat := StandardMaterial3D.new()
-	rivet_mat.albedo_color = Color("#D6A044")
-	rivet_mat.metallic = 0.88
-	rivet_mat.roughness = 0.22
-	for rx: float in [0.062, 0.092, 0.122]:
-		var riv := MeshInstance3D.new()
-		var rcyl := CylinderMesh.new()
-		rcyl.top_radius = 0.0032
-		rcyl.bottom_radius = 0.0032
-		rcyl.height = 0.023
-		riv.mesh = rcyl
-		riv.material_override = rivet_mat
-		riv.position = Vector3(rx, 0.022, 0.0)
-		k_vis.add_child(riv)
-
+	var k_vis := _make_sculpted_knife_mesh()
 	knife.setup_visuals(k_vis, null, 0.14)
 	root.add_child(knife)
 	knife.end_grab(true)
 
-	# 2. Wooden Spoon on Prep Island ([0.56, 0.90, 0.20])
+	# 2. Wooden Spoon on Prep Island
 	var spoon := InteractableItem.new()
 	spoon.name = "wooden-spoon"
 	spoon.item_id = "wooden-spoon"
@@ -589,7 +298,7 @@ static func _build_utensils(root: Node3D) -> void:
 	root.add_child(spoon)
 	spoon.end_grab(true)
 
-	# 3. Brass Ladle beside Stove ([-0.32, 0.90, -1.54])
+	# 3. Brass Ladle beside Stove
 	var ladle := InteractableItem.new()
 	ladle.name = "brass-ladle"
 	ladle.item_id = "brass-ladle"
@@ -611,7 +320,7 @@ static func _build_utensils(root: Node3D) -> void:
 	root.add_child(ladle)
 	ladle.end_grab(true)
 
-	# 4. Water Jug at Serving/Prep Counter ([1.66, 0.90, -1.62])
+	# 4. Water Jug at Serving/Prep Counter
 	var jug := InteractableItem.new()
 	jug.name = "water-jug"
 	jug.item_id = "water-jug"
@@ -620,7 +329,7 @@ static func _build_utensils(root: Node3D) -> void:
 	jug.utensil_type = "water-jug"
 	jug.pour_liquid_id = "water"
 	jug.liquid_remaining_ml = 1800.0
-	jug.position = Vector3(1.66, 0.91, -1.62)
+	jug.position = Vector3(1.74, 0.91, -1.62)
 	jug.carry_height_offset = 0.26
 	jug.mass = 1.4
 	jug.add_to_group("interactable_items")
@@ -635,6 +344,89 @@ static func _build_utensils(root: Node3D) -> void:
 	jug.setup_visuals(jug_model, null, 0.13)
 	root.add_child(jug)
 	jug.end_grab(true)
+
+
+static func _make_sculpted_knife_mesh() -> Node3D:
+	var k_vis := Node3D.new()
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color("#DCE2E6")
+	steel.metallic = 0.92
+	steel.roughness = 0.16
+
+	# Tapered chef knife blade via SurfaceTool
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var verts := [
+		# Spine (top edge, slightly thick) & sharp tip
+		Vector3(0.035, 0.025, -0.022), # heel spine
+		Vector3(-0.145, 0.024, -0.010), # tip
+		Vector3(0.035, 0.025, 0.020), # heel edge
+		Vector3(-0.085, 0.024, 0.015), # belly curve
+	]
+	# Top & bottom faces for crisp blade thickness
+	var t_off := Vector3(0.0, 0.0022, 0.0)
+	var b_off := Vector3(0.0, -0.0015, 0.0)
+	var p0: Vector3 = verts[0]; var p1: Vector3 = verts[1]; var p2: Vector3 = verts[2]; var p3: Vector3 = verts[3]
+	# Top triangles
+	for tri in [[p0 + t_off, p1 + t_off, p3 + t_off], [p0 + t_off, p3 + t_off, p2 + t_off]]:
+		st.set_normal(Vector3.UP)
+		for v: Vector3 in tri:
+			st.add_vertex(v)
+	# Bottom triangles
+	for tri in [[p0 + b_off, p3 + b_off, p1 + b_off], [p0 + b_off, p2 + b_off, p3 + b_off]]:
+		st.set_normal(Vector3.DOWN)
+		for v: Vector3 in tri:
+			st.add_vertex(v)
+	# Spine edge
+	st.set_normal(Vector3.FORWARD)
+	for v: Vector3 in [p0 + t_off, p0 + b_off, p1 + t_off, p1 + t_off, p0 + b_off, p1 + b_off]:
+		st.add_vertex(v)
+
+	var blade := MeshInstance3D.new()
+	blade.mesh = st.commit()
+	blade.material_override = steel
+	k_vis.add_child(blade)
+
+	# Forged brass bolster
+	var brass_mat := StandardMaterial3D.new()
+	brass_mat.albedo_color = Color("#D6A044")
+	brass_mat.metallic = 0.88
+	brass_mat.roughness = 0.22
+	var bolster := MeshInstance3D.new()
+	var bcyl := CylinderMesh.new()
+	bcyl.top_radius = 0.012
+	bcyl.bottom_radius = 0.012
+	bcyl.height = 0.022
+	bolster.mesh = bcyl
+	bolster.material_override = brass_mat
+	bolster.position = Vector3(0.040, 0.022, 0.0)
+	k_vis.add_child(bolster)
+
+	# Ergonomic contoured walnut handle
+	var handle := MeshInstance3D.new()
+	var hcap := CapsuleMesh.new()
+	hcap.radius = 0.0125
+	hcap.height = 0.115
+	handle.mesh = hcap
+	var walnut := StandardMaterial3D.new()
+	walnut.albedo_color = Color("#4D3322")
+	walnut.roughness = 0.58
+	handle.material_override = walnut
+	handle.rotation.z = PI * 0.5
+	handle.position = Vector3(0.095, 0.022, 0.0)
+	k_vis.add_child(handle)
+
+	for rx: float in [0.068, 0.095, 0.122]:
+		var riv := MeshInstance3D.new()
+		var rcyl := CylinderMesh.new()
+		rcyl.top_radius = 0.0032
+		rcyl.bottom_radius = 0.0032
+		rcyl.height = 0.026
+		riv.mesh = rcyl
+		riv.material_override = brass_mat
+		riv.position = Vector3(rx, 0.022, 0.0)
+		k_vis.add_child(riv)
+	return k_vis
 
 
 static func _make_brass_ladle_mesh() -> Node3D:
@@ -667,35 +459,30 @@ static func _make_brass_ladle_mesh() -> Node3D:
 
 
 static func _build_prep_ingredients(root: Node3D) -> void:
-	# 1. Basmati Rice Prep Bowl ([0.24, 0.90, 0.16])
 	_spawn_ingredient(root, "prep-basmati-rice", "basmati-rice", "أرز بسمتي", Vector3(0.24, 0.90, 0.16), 0.095, _make_rice_bowl_mesh())
 
-	# 2. Yellow Onion GLB ([-0.24, 0.90, 0.34]) — Unobstructed line-of-sight from overview & prep cameras
-	var onion_raw := GlbLoader.load_normalized_model("res://assets/models/ingredient-onion.glb", 0.095)
+	# Watertight sculpted produce meshes for crisp CSG ConcaveMeshSlicer cuts
+	var onion_raw := ProduceMeshes.make_onion_node()
 	var onion_sliced := _make_sliced_rings_mesh(Color("#F0DB9E"), Color("#D7A94E"))
 	_spawn_ingredient(root, "prep-yellow-onion", "yellow-onion", "بصل أصفر", Vector3(-0.24, 0.90, 0.34), 0.065, onion_raw, onion_sliced)
 
-	# 3. Lemon GLB ([-0.24, 0.90, 0.62])
-	var lemon_raw := GlbLoader.load_normalized_model("res://assets/models/ingredient-lemon.glb", 0.078, 0.6)
+	var lemon_raw := ProduceMeshes.make_lemon_node()
 	_spawn_ingredient(root, "prep-lemon", "lemon", "ليمون طازج", Vector3(-0.24, 0.90, 0.62), 0.055, lemon_raw)
 
-	# 4. Fresh Ginger GLB ([-0.35, 0.90, 0.48])
-	var ginger_raw := GlbLoader.load_normalized_model("res://assets/models/ingredient-ginger.glb", 0.10, 0.9)
+	var ginger_raw := ProduceMeshes.make_ginger_node()
 	_spawn_ingredient(root, "prep-fresh-ginger", "fresh-ginger", "زنجبيل طازج", Vector3(-0.35, 0.90, 0.48), 0.06, ginger_raw)
 
-	# 5. Fresh Tomato ([-0.02, 0.90, 0.69])
-	_spawn_ingredient(root, "prep-tomato", "tomato", "طماطم طازجة", Vector3(-0.02, 0.90, 0.69), 0.055, _make_produce_sphere_mesh(Color("#C9442E"), 0.036, 0.88), _make_diced_cubes_mesh(Color("#C9442E")))
+	# Authentic Yemeni Pomegranate GLB on Prep Island
+	var pom_raw := GlbLoader.load_normalized_model("res://assets/models/ingredient-pomegranate.glb", 0.095, 0.4)
+	_spawn_ingredient(root, "prep-pomegranate", "pomegranate", "رمان يمني طازج", Vector3(-0.22, 0.93, 0.20), 0.06, pom_raw)
 
-	# 6. Garlic ([-0.18, 0.90, 0.76])
-	_spawn_ingredient(root, "prep-garlic", "garlic", "ثوم طازج", Vector3(-0.18, 0.90, 0.76), 0.05, _make_produce_sphere_mesh(Color("#EFE7D6"), 0.028, 0.95), _make_diced_cubes_mesh(Color("#EFE7D6")))
+	# Sculpted Watertight Tomato, Garlic Bulb, & Potato
+	_spawn_ingredient(root, "prep-tomato", "tomato", "طماطم طازجة", Vector3(-0.02, 0.90, 0.69), 0.055, ProduceMeshes.make_tomato_node(), _make_diced_cubes_mesh(Color("#C9442E")))
+	_spawn_ingredient(root, "prep-garlic", "garlic", "ثوم طازج", Vector3(-0.18, 0.90, 0.76), 0.05, ProduceMeshes.make_garlic_node(), _make_diced_cubes_mesh(Color("#EFE7D6")))
+	_spawn_ingredient(root, "prep-potato", "potato", "بطاطس مقشرة", Vector3(0.62, 0.90, 0.67), 0.07, ProduceMeshes.make_potato_node(), _make_diced_cubes_mesh(Color("#D8B97F")))
 
-	# 7. Potato ([0.62, 0.90, 0.67])
-	_spawn_ingredient(root, "prep-potato", "potato", "بطاطس مقشرة", Vector3(0.62, 0.90, 0.67), 0.07, _make_produce_sphere_mesh(Color("#C9A56B"), 0.044, 0.78), _make_diced_cubes_mesh(Color("#D8B97F")))
-
-	# 8. Lamb Chunks Tray ([0.86, 0.90, 0.48]) — cleanly visible above bottom HUD bar
 	_spawn_ingredient(root, "prep-lamb-chunks", "lamb-chunks", "قطع لحم الضأن", Vector3(0.86, 0.90, 0.48), 0.095, _make_meat_tray_mesh(), _make_diced_cubes_mesh(Color("#962E2A")))
 
-	# 9. Cooking Oil Bottle beside stove ([-0.42, 0.91, -1.82]) -> pours cooking-oil!
 	var oil_bottle := InteractableItem.new()
 	oil_bottle.name = "prep-cooking-oil"
 	oil_bottle.item_id = "prep-cooking-oil"
@@ -721,10 +508,9 @@ static func _build_prep_ingredients(root: Node3D) -> void:
 
 
 static func _build_spice_jars(root: Node3D) -> void:
-	# Authentic labeled Sana'ani spice jars on LowerWallShelf
-	_spawn_ingredient(root, "spice-zurbian", "zurbian-spices", "بهارات الزربيان العدني", Vector3(0.54, 1.565, -1.91), 0.058, _make_spice_jar_mesh(Color("#8C4B24"), "بهارات الزربيان"), null, "spice")
-	_spawn_ingredient(root, "spice-saffron", "saffron", "زعفران منقوع", Vector3(0.76, 1.565, -1.91), 0.058, _make_spice_jar_mesh(Color("#D96E18"), "زعفران منقوع"), null, "spice")
-	_spawn_ingredient(root, "spice-turmeric", "turmeric-cardamom", "كركم وهيل", Vector3(0.98, 1.565, -1.91), 0.058, _make_spice_jar_mesh(Color("#C98F1C"), "كركم وهيل"), null, "spice")
+	_spawn_ingredient(root, "spice-zurbian", "zurbian-spices", "بهارات الزربيان العدني", Vector3(0.54, 1.565, -1.91), 0.058, _make_spice_jar_mesh(Color("#7C3F1E"), "بهارات الزربيان"), null, "spice")
+	_spawn_ingredient(root, "spice-saffron", "saffron", "زعفران منقوع", Vector3(0.76, 1.565, -1.91), 0.058, _make_spice_jar_mesh(Color("#B85212"), "زعفران منقوع"), null, "spice")
+	_spawn_ingredient(root, "spice-turmeric", "turmeric-cardamom", "كركم وهيل", Vector3(0.98, 1.565, -1.91), 0.058, _make_spice_jar_mesh(Color("#A87314"), "كركم وهيل"), null, "spice")
 
 
 static func _spawn_ingredient(root: Node3D, id: String, ing_id: String, name_ar: String, pos: Vector3, radius: float, raw_vis: Node3D, sliced_vis: Node3D = null, kind_str: String = "ingredient") -> void:
@@ -741,8 +527,8 @@ static func _spawn_ingredient(root: Node3D, id: String, ing_id: String, name_ar:
 
 	var cs := CollisionShape3D.new()
 	var sph := CylinderShape3D.new()
-	sph.radius = maxf(0.095, radius)
-	sph.height = maxf(0.11, radius * 1.2)
+	sph.radius = clampf(radius * 0.75, 0.032, 0.085)
+	sph.height = clampf(radius * 1.15, 0.048, 0.12)
 	cs.shape = sph
 	cs.position.y = sph.height * 0.5
 	item.add_child(cs)
@@ -750,6 +536,94 @@ static func _spawn_ingredient(root: Node3D, id: String, ing_id: String, name_ar:
 	item.setup_visuals(raw_vis, sliced_vis, radius * 1.25)
 	root.add_child(item)
 	item.end_grab(false)
+
+
+static func _make_tomato_mesh() -> Node3D:
+	var n := Node3D.new()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("#C43624")
+	mat.roughness = 0.24
+	mat.clearcoat_enabled = true
+	mat.clearcoat = 0.35
+	for i in range(4):
+		var lobe := MeshInstance3D.new()
+		var sph := SphereMesh.new()
+		sph.radius = 0.029
+		sph.height = 0.052
+		lobe.mesh = sph
+		lobe.material_override = mat
+		var a: float = float(i) * PI * 0.5
+		lobe.position = Vector3(cos(a) * 0.008, 0.026, sin(a) * 0.008)
+		n.add_child(lobe)
+	# Green stem calyx
+	var stem_mat := StandardMaterial3D.new()
+	stem_mat.albedo_color = Color("#2D6B22")
+	stem_mat.roughness = 0.65
+	var stem := MeshInstance3D.new()
+	var scyl := CylinderMesh.new()
+	scyl.top_radius = 0.0025
+	scyl.bottom_radius = 0.004
+	scyl.height = 0.012
+	stem.mesh = scyl
+	stem.material_override = stem_mat
+	stem.position.y = 0.054
+	n.add_child(stem)
+	for si in range(5):
+		var leaf := MeshInstance3D.new()
+		var lbox := BoxMesh.new()
+		lbox.size = Vector3(0.014, 0.002, 0.004)
+		leaf.mesh = lbox
+		leaf.material_override = stem_mat
+		var sa: float = float(si) * TAU / 5.0
+		leaf.position = Vector3(cos(sa) * 0.008, 0.050, sin(sa) * 0.008)
+		leaf.rotation = Vector3(0.0, -sa, -0.25)
+		n.add_child(leaf)
+	return n
+
+
+static func _make_garlic_bulb_mesh() -> Node3D:
+	var n := Node3D.new()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("#EDE3CF")
+	mat.roughness = 0.72
+	for i in range(6):
+		var clove := MeshInstance3D.new()
+		var cap := CapsuleMesh.new()
+		cap.radius = 0.0125
+		cap.height = 0.040
+		clove.mesh = cap
+		clove.material_override = mat
+		var a: float = float(i) * TAU / 6.0
+		clove.position = Vector3(cos(a) * 0.011, 0.020, sin(a) * 0.011)
+		clove.rotation = Vector3(sin(a) * 0.22, a, -cos(a) * 0.22)
+		n.add_child(clove)
+	var stalk := MeshInstance3D.new()
+	var scyl := CylinderMesh.new()
+	scyl.top_radius = 0.003
+	scyl.bottom_radius = 0.007
+	scyl.height = 0.022
+	stalk.mesh = scyl
+	stalk.material_override = mat
+	stalk.position.y = 0.042
+	n.add_child(stalk)
+	return n
+
+
+static func _make_potato_mesh() -> Node3D:
+	var n := Node3D.new()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("#BD955A")
+	mat.roughness = 0.82
+	var body := MeshInstance3D.new()
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.030
+	cap.height = 0.090
+	body.mesh = cap
+	body.material_override = mat
+	body.rotation = Vector3(1.52, 0.25, 0.08)
+	body.position.y = 0.030
+	n.add_child(body)
+	return n
 
 
 static func _make_rice_bowl_mesh() -> Node3D:
@@ -767,81 +641,119 @@ static func _make_rice_bowl_mesh() -> Node3D:
 	bowl.position.y = 0.028
 	n.add_child(bowl)
 
+	# Warm glazed rim lip around the rice bowl
+	var rim := MeshInstance3D.new()
+	var rtor := TorusMesh.new()
+	rtor.inner_radius = 0.082
+	rtor.outer_radius = 0.090
+	rtor.rings = 24
+	rtor.ring_segments = 8
+	rim.mesh = rtor
+	var rim_mat := StandardMaterial3D.new()
+	rim_mat.albedo_color = Color("#C89448")
+	rim_mat.metallic = 0.55
+	rim_mat.roughness = 0.34
+	rim.material_override = rim_mat
+	rim.position.y = 0.055
+	n.add_child(rim)
+
 	var mound := MeshInstance3D.new()
 	var sph := SphereMesh.new()
-	sph.radius = 0.078
-	sph.height = 0.068
+	sph.radius = 0.080
+	sph.height = 0.064
 	mound.mesh = sph
 	var rmat := StandardMaterial3D.new()
-	rmat.albedo_color = Color("#F3EDE0")
-	rmat.roughness = 0.80
+	rmat.albedo_texture = ProduceMeshes.make_rice_mound_texture()
+	rmat.albedo_color = Color("#FAF4E6")
+	rmat.roughness = 0.72
+	rmat.uv1_scale = Vector3(2.4, 2.4, 1.0)
 	mound.material_override = rmat
 	mound.position.y = 0.048
 	n.add_child(mound)
 
-	# Macro-detail Basmati grains across rice mound surface
+	# 56 slender tapered Basmati rice grains scattered naturally over the mound
 	var grain_mat := StandardMaterial3D.new()
-	grain_mat.albedo_color = Color("#FFFBF0")
-	grain_mat.roughness = 0.65
-	for gi in range(22):
+	grain_mat.albedo_color = Color("#FFFDF4")
+	grain_mat.roughness = 0.56
+	var grain_mesh := CapsuleMesh.new()
+	grain_mesh.radius = 0.0017
+	grain_mesh.height = 0.0115
+	grain_mesh.radial_segments = 5
+	grain_mesh.rings = 2
+	for gi in range(56):
 		var g := MeshInstance3D.new()
-		var gm := BoxMesh.new()
-		gm.size = Vector3(0.0042, 0.0030, 0.0125)
-		g.mesh = gm
+		g.mesh = grain_mesh
 		g.material_override = grain_mat
 		var ga: float = float(gi) * 2.39996
-		var gr: float = 0.058 * sqrt((float(gi) + 0.5) / 22.0)
-		g.position = Vector3(cos(ga) * gr, 0.079 - gr * gr * 3.8, sin(ga) * gr)
-		g.rotation = Vector3(0.18 * sin(ga), ga * 1.4, 0.14 * cos(ga))
+		var gr: float = 0.068 * sqrt((float(gi) + 0.5) / 56.0)
+		var gy: float = 0.079 - (gr * gr) * 4.4
+		g.position = Vector3(cos(ga) * gr, gy, sin(ga) * gr)
+		g.rotation = Vector3(PI * 0.5 + 0.25 * sin(ga * 2.0), ga * 1.7, 0.22 * cos(ga))
 		n.add_child(g)
-	return n
-
-
-static func _make_produce_sphere_mesh(col: Color, radius: float, squash_y: float) -> Node3D:
-	var n := Node3D.new()
-	var m := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = radius
-	sph.height = radius * 2.0 * squash_y
-	m.mesh = sph
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	mat.roughness = 0.45
-	m.material_override = mat
-	m.position.y = sph.height * 0.5
-	n.add_child(m)
 	return n
 
 
 static func _make_meat_tray_mesh() -> Node3D:
 	var n := Node3D.new()
+	# Handcrafted walnut butcher platter
 	var tray := MeshInstance3D.new()
 	var tcyl := CylinderMesh.new()
-	tcyl.top_radius = 0.095
-	tcyl.bottom_radius = 0.088
-	tcyl.height = 0.016
+	tcyl.top_radius = 0.098
+	tcyl.bottom_radius = 0.090
+	tcyl.height = 0.014
 	tray.mesh = tcyl
 	var tmat := StandardMaterial3D.new()
-	tmat.albedo_color = Color("#DFD3C2")
-	tmat.roughness = 0.42
+	tmat.albedo_color = Color("#6B442A")
+	tmat.roughness = 0.56
 	tray.material_override = tmat
-	tray.position.y = 0.008
+	tray.position.y = 0.007
 	tray.set_meta("non_sliceable", true)
 	n.add_child(tray)
 
-	var meat_mat := StandardMaterial3D.new()
-	meat_mat.albedo_color = Color("#9A2D28")
-	meat_mat.roughness = 0.46
-	for off in [Vector3(-0.026, 0.028, -0.015), Vector3(0.028, 0.028, 0.018), Vector3(0.0, 0.032, -0.022)]:
+	# Butcher parchment paper liner on top of platter
+	var paper := MeshInstance3D.new()
+	var pcyl := CylinderMesh.new()
+	pcyl.top_radius = 0.084
+	pcyl.bottom_radius = 0.084
+	pcyl.height = 0.002
+	paper.mesh = pcyl
+	var pmat := StandardMaterial3D.new()
+	pmat.albedo_color = Color("#F2E6D0")
+	pmat.roughness = 0.85
+	paper.material_override = pmat
+	paper.position.y = 0.015
+	paper.set_meta("non_sliceable", true)
+	n.add_child(paper)
+
+	# 4 sculpted watertight marbled raw lamb cuts (CSG-sliceable!)
+	var cuts := [
+		{"pos": Vector3(-0.028, 0.016, -0.018), "scale": 1.05, "rot": 0.4, "seed": 0.3},
+		{"pos": Vector3(0.028, 0.016, 0.016), "scale": 0.96, "rot": 1.9, "seed": 1.7},
+		{"pos": Vector3(-0.012, 0.016, 0.030), "scale": 0.88, "rot": 2.8, "seed": 3.1},
+		{"pos": Vector3(0.022, 0.016, -0.026), "scale": 0.92, "rot": -0.7, "seed": 4.4},
+	]
+	for cut: Dictionary in cuts:
 		var chunk := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		cap.radius = 0.018
-		cap.height = 0.044
-		chunk.mesh = cap
-		chunk.material_override = meat_mat
-		chunk.position = off
-		chunk.rotation = Vector3(1.1, off.x * 14.0, 0.4)
+		chunk.mesh = ProduceMeshes.make_lamb_cut_mesh(float(cut["scale"]), float(cut["seed"]))
+		chunk.position = cut["pos"] as Vector3
+		chunk.rotation.y = float(cut["rot"])
 		n.add_child(chunk)
+
+	# Fresh green parsley garnish leaf beside the meat
+	var herb_mat := StandardMaterial3D.new()
+	herb_mat.albedo_color = Color("#2F7A28")
+	herb_mat.roughness = 0.62
+	for hi in range(3):
+		var leaf := MeshInstance3D.new()
+		var lmesh := SphereMesh.new()
+		lmesh.radius = 0.009
+		lmesh.height = 0.004
+		leaf.mesh = lmesh
+		leaf.material_override = herb_mat
+		var ha: float = float(hi) * 0.65
+		leaf.position = Vector3(-0.056 + cos(ha) * 0.010, 0.019, 0.010 + sin(ha) * 0.012)
+		leaf.set_meta("non_sliceable", true)
+		n.add_child(leaf)
 	return n
 
 
@@ -888,38 +800,54 @@ static func _make_oil_bottle_mesh(label_ar: String = "") -> Node3D:
 	var n := Node3D.new()
 	var m := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.024
-	cyl.bottom_radius = 0.042
-	cyl.height = 0.18
+	cyl.top_radius = 0.022
+	cyl.bottom_radius = 0.040
+	cyl.height = 0.175
 	m.mesh = cyl
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("#D99E2B")
-	mat.roughness = 0.18
-	mat.metallic = 0.10
+	mat.albedo_color = Color("#C48A20")
+	mat.roughness = 0.16
+	mat.metallic = 0.08
 	m.material_override = mat
-	m.position.y = 0.09
+	m.position.y = 0.0875
 	n.add_child(m)
+
+	var cork := MeshInstance3D.new()
+	var ccyl := CylinderMesh.new()
+	ccyl.top_radius = 0.015
+	ccyl.bottom_radius = 0.018
+	ccyl.height = 0.022
+	cork.mesh = ccyl
+	var cmat := StandardMaterial3D.new()
+	cmat.albedo_color = Color("#C8923A")
+	cmat.metallic = 0.82
+	cmat.roughness = 0.25
+	cork.material_override = cmat
+	cork.position.y = 0.184
+	n.add_child(cork)
+
 	if not label_ar.is_empty():
-		_attach_jar_label(n, label_ar, Vector3(0.0, 0.085, 0.036))
+		_attach_jar_label(n, label_ar, Vector3(0.0, 0.085, 0.034), 0.056)
 	return n
 
 
 static func _make_spice_jar_mesh(col: Color, label_ar: String = "") -> Node3D:
 	var n := Node3D.new()
+	# Outer clear glass cylinder + inner rich spice powder core
 	var body := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.042
-	cyl.bottom_radius = 0.042
-	cyl.height = 0.112
+	cyl.top_radius = 0.041
+	cyl.bottom_radius = 0.041
+	cyl.height = 0.110
 	body.mesh = cyl
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = col
-	mat.roughness = 0.44
+	mat.roughness = 0.34
+	mat.metallic = 0.04
 	body.material_override = mat
-	body.position.y = 0.056
+	body.position.y = 0.055
 	n.add_child(body)
 
-	# Spun brass rim collar & screw lid
 	var collar := MeshInstance3D.new()
 	var rcyl := CylinderMesh.new()
 	rcyl.top_radius = 0.044
@@ -945,32 +873,14 @@ static func _make_spice_jar_mesh(col: Color, label_ar: String = "") -> Node3D:
 	n.add_child(cap)
 
 	if not label_ar.is_empty():
-		_attach_jar_label(n, label_ar, Vector3(0.0, 0.056, 0.043))
+		_attach_jar_label(n, label_ar, Vector3(0.0, 0.056, 0.041), 0.068)
 	return n
 
 
-static func _get_arabic_label_font() -> Font:
-	for fp: String in [
-		"res://assets/fonts/NotoNaskhArabicUI-Bold.ttf",
-		"res://assets/fonts/Cairo-VariableFont.ttf",
-	]:
-		if ResourceLoader.exists(fp):
-			var r := ResourceLoader.load(fp)
-			if r is Font:
-				return r as Font
-		if FileAccess.file_exists(fp):
-			var ff := FontFile.new()
-			var b := FileAccess.get_file_as_bytes(fp)
-			if not b.is_empty():
-				ff.data = b
-				return ff
-	return null
-
-
-static func _attach_jar_label(parent: Node3D, text_ar: String, pos: Vector3) -> void:
+static func _attach_jar_label(parent: Node3D, text_ar: String, pos: Vector3, plaque_w: float = 0.068) -> void:
 	var plaque := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.078, 0.030, 0.004)
+	bm.size = Vector3(plaque_w, 0.024, 0.003)
 	plaque.mesh = bm
 	var pmat := StandardMaterial3D.new()
 	pmat.albedo_color = Color("#F5E7CC")
@@ -981,7 +891,7 @@ static func _attach_jar_label(parent: Node3D, text_ar: String, pos: Vector3) -> 
 
 	var frame := MeshInstance3D.new()
 	var fm := BoxMesh.new()
-	fm.size = Vector3(0.083, 0.035, 0.0025)
+	fm.size = Vector3(plaque_w + 0.005, 0.028, 0.002)
 	frame.mesh = fm
 	var fmat := StandardMaterial3D.new()
 	fmat.albedo_color = Color("#9B6B28")
@@ -993,80 +903,11 @@ static func _attach_jar_label(parent: Node3D, text_ar: String, pos: Vector3) -> 
 
 	var lbl := Label3D.new()
 	lbl.text = text_ar
-	lbl.font = _get_arabic_label_font()
-	lbl.font_size = 44
-	lbl.pixel_size = 0.00032
+	lbl.font = KitchenEnv._get_arabic_label_font()
+	lbl.font_size = 38
+	lbl.pixel_size = 0.00027
 	lbl.modulate = Color("#2B190B")
 	lbl.outline_size = 0
 	lbl.text_direction = TextServer.DIRECTION_RTL
-	lbl.position = pos + Vector3(0.0, 0.0, 0.0032)
+	lbl.position = pos + Vector3(0.0, 0.0, 0.0028)
 	parent.add_child(lbl)
-
-
-static func _attach_shelf_badge(parent: Node3D, text_ar: String, pos: Vector3) -> void:
-	var badge := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.175, 0.036, 0.005)
-	badge.mesh = bm
-	var bmat := StandardMaterial3D.new()
-	bmat.albedo_color = Color("#2E1C10")
-	bmat.roughness = 0.52
-	badge.material_override = bmat
-	badge.position = pos
-	parent.add_child(badge)
-
-	var rim := MeshInstance3D.new()
-	var rm := BoxMesh.new()
-	rm.size = Vector3(0.182, 0.042, 0.003)
-	rim.mesh = rm
-	var rmat := StandardMaterial3D.new()
-	rmat.albedo_color = Color("#C8923A")
-	rmat.metallic = 0.72
-	rmat.roughness = 0.30
-	rim.material_override = rmat
-	rim.position = pos + Vector3(0.0, 0.0, -0.0015)
-	parent.add_child(rim)
-
-	var lbl := Label3D.new()
-	lbl.text = text_ar
-	lbl.font = _get_arabic_label_font()
-	lbl.font_size = 46
-	lbl.pixel_size = 0.00050
-	lbl.modulate = Color("#FFE8B8")
-	lbl.outline_size = 3
-	lbl.outline_modulate = Color("#1A0E06")
-	lbl.text_direction = TextServer.DIRECTION_RTL
-	lbl.position = pos + Vector3(0.0, 0.0, 0.0040)
-	parent.add_child(lbl)
-
-
-static func _add_static_box(parent: StaticBody3D, box_name: String, pos: Vector3, size: Vector3, mat: Material, add_mesh: bool = true) -> void:
-	if add_mesh:
-		var mi := MeshInstance3D.new()
-		mi.name = box_name
-		var bm := BoxMesh.new()
-		bm.size = size
-		mi.mesh = bm
-		if mat != null:
-			mi.material_override = mat
-		mi.position = pos
-		parent.add_child(mi)
-
-	var col := CollisionShape3D.new()
-	col.name = "%sCol" % box_name
-	var bs := BoxShape3D.new()
-	bs.size = size
-	col.shape = bs
-	col.position = pos
-	parent.add_child(col)
-
-
-static func _add_visual_box(parent: Node3D, box_name: String, pos: Vector3, size: Vector3, mat: Material) -> void:
-	var mi := MeshInstance3D.new()
-	mi.name = box_name
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = mat
-	mi.position = pos
-	parent.add_child(mi)

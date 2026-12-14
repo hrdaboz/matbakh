@@ -54,7 +54,27 @@ static func load_normalized_model(glb_path: String, target_max_size: float, rota
 		var center: Vector3 = scaled_bounds.get_center()
 		instance.position -= Vector3(center.x, scaled_bounds.position.y, center.z)
 
+	if not ("lantern" in glb_path):
+		_enforce_opaque_materials(wrapper)
 	return wrapper
+
+
+static func _enforce_opaque_materials(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.material_override is BaseMaterial3D:
+			var bm := mi.material_override as BaseMaterial3D
+			bm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+			bm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+		if mi.mesh != null:
+			for s in range(mi.mesh.get_surface_count()):
+				var sm := mi.mesh.surface_get_material(s)
+				if sm is BaseMaterial3D:
+					var bsm := sm as BaseMaterial3D
+					bsm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+					bsm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+	for c in node.get_children():
+		_enforce_opaque_materials(c)
 
 
 static func load_pbr_material(slug: String, tint: Color = Color.WHITE, uv_scale: Vector2 = Vector2.ONE, roughness_bias: float = 1.0, metallic: float = 0.0) -> StandardMaterial3D:
@@ -191,6 +211,9 @@ static func split_model_lid_by_height(model_wrapper: Node3D, split_ratio: float)
 			if b_count > 0:
 				var b_mi := MeshInstance3D.new()
 				b_mi.mesh = body_st.commit()
+				if mat is BaseMaterial3D:
+					(mat as BaseMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+					(mat as BaseMaterial3D).depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 				b_mi.material_override = mat
 				body_root.add_child(b_mi)
 			if l_count > 0:

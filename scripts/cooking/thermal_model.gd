@@ -17,6 +17,8 @@ class VesselState:
 	var cooking_progress: float = 0.0 # 0.0 .. 1.0
 	var stir_count: int = 0
 	var stir_progress: float = 0.0 # continuous circular angle accumulator
+	var stir_duration_s: float = 0.0 # total real active stirring seconds
+	var covered_cook_s: float = 0.0 # total hot seconds cooked under lid
 	var burn_progress: float = 0.0
 	var is_overheated: bool = false
 	var is_burning: bool = false
@@ -43,6 +45,27 @@ class VesselState:
 			if item["ingredient_id"] == ingredient_id:
 				return true
 		return false
+
+	func get_ingredient_grams(ingredient_id: String) -> float:
+		var total: float = 0.0
+		for item in contents:
+			if item["ingredient_id"] == ingredient_id and not bool(item.get("is_liquid", false)):
+				total += float(item.get("grams", 0.0))
+		return total
+
+	func get_ingredient_ml(ingredient_id: String) -> float:
+		var total: float = 0.0
+		for item in contents:
+			if item["ingredient_id"] == ingredient_id and bool(item.get("is_liquid", false)):
+				total += float(item.get("ml", 0.0))
+		return total
+
+	func get_non_raw_count() -> int:
+		var cnt: int = 0
+		for item in contents:
+			if not bool(item.get("is_liquid", false)) and int(item.get("prep_state", 0)) != 0:
+				cnt += 1
+		return cnt
 
 
 static func step_vessel(vessel: VesselState, spec: Dictionary, burner_level: int, dt: float) -> Dictionary:
@@ -85,11 +108,13 @@ static func step_vessel(vessel: VesselState, spec: Dictionary, burner_level: int
 
 	# Cooking progress when contents exist & pot is hot (>= 78 C)
 	if (vessel.solid_grams > 0.0 or vessel.liquid_ml > 20.0) and vessel.temperature_c >= 78.0:
-		var lid_speed: float = 1.22 if not vessel.is_lid_open else 1.0
-		var stir_bonus: float = 1.0 + minf(0.45, vessel.stir_count * 0.08)
+		if not vessel.is_lid_open:
+			vessel.covered_cook_s += dt
+		var lid_speed: float = 1.25 if not vessel.is_lid_open else 0.92
+		var stir_bonus: float = 1.0 + minf(0.45, vessel.stir_duration_s * 0.06)
 		var rate: float = clampf((vessel.temperature_c - 70.0) / 180.0, 0.08, 0.40) * lid_speed * stir_bonus
 		var prev_cooked: bool = vessel.cooking_progress >= 1.0
-		vessel.cooking_progress = clampf(vessel.cooking_progress + rate * dt * 0.95, 0.0, 1.0)
+		vessel.cooking_progress = clampf(vessel.cooking_progress + rate * dt * 0.62, 0.0, 1.0)
 		if not prev_cooked and vessel.cooking_progress >= 1.0:
 			events["cooked"] = true
 

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dv8irvk4y3bwn"
-path="res://.godot/imported/brass-pot-medium_brass_pot_02_diff.jpg-87c0de92e1d7b38a6a765d529dbe7884.ctex"
+path.s3tc="res://.godot/imported/brass-pot-medium_brass_pot_02_diff.jpg-87c0de92e1d7b38a6a765d529dbe7884.s3tc.ctex"
+path.etc2="res://.godot/imported/brass-pot-medium_brass_pot_02_diff.jpg-87c0de92e1d7b38a6a765d529dbe7884.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4109bcb412d87ac3297c11a06637d2b0"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/brass-pot-medium_brass_pot_02_diff.jpg"
-dest_files=["res://.godot/imported/brass-pot-medium_brass_pot_02_diff.jpg-87c0de92e1d7b38a6a765d529dbe7884.ctex"]
+dest_files=["res://.godot/imported/brass-pot-medium_brass_pot_02_diff.jpg-87c0de92e1d7b38a6a765d529dbe7884.s3tc.ctex", "res://.godot/imported/brass-pot-medium_brass_pot_02_diff.jpg-87c0de92e1d7b38a6a765d529dbe7884.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

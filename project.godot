@@ -10,9 +10,9 @@ config_version=5
 
 [application]
 
-config/name="MATBAKH Godot Experimental Port"
+config/name="MATBAKH | مطبخ"
 config/description="Experimental 3D physical cooking game prototype for MATBAKH featuring Adeni Zurbian vertical slice."
-run/main_scene="res://scenes/MainKitchen.tscn"
+run/main_scene="res://scenes/MainMenu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
@@ -22,6 +22,7 @@ RecipeDB="*res://scripts/cooking/recipe_db.gd"
 SimBus="*res://scripts/core/sim_bus.gd"
 SoundSynth="*res://scripts/audio/sound_synth.gd"
 MCPRuntimeServer="*res://addons/godot_mcp_toolkit/runtime/mcp_runtime_server.gd"
+GameManager="*res://scripts/core/game_manager.gd"
 
 [display]
 
@@ -33,10 +34,6 @@ window/stretch/aspect="expand"
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/godot_mcp_toolkit/plugin.cfg")
-
-[input_devices]
-
-pointing/emulate_touch_from_mouse=true
 
 [layer_names]
 

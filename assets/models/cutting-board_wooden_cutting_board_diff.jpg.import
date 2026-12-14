@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dlsao4rvdhkcv"
-path="res://.godot/imported/cutting-board_wooden_cutting_board_diff.jpg-3dacff3c5b781a5f7711ee5940644c4b.ctex"
+path.s3tc="res://.godot/imported/cutting-board_wooden_cutting_board_diff.jpg-3dacff3c5b781a5f7711ee5940644c4b.s3tc.ctex"
+path.etc2="res://.godot/imported/cutting-board_wooden_cutting_board_diff.jpg-3dacff3c5b781a5f7711ee5940644c4b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d4f0d4bab951a7a74ea9d66e3a6dcab0"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/cutting-board_wooden_cutting_board_diff.jpg"
-dest_files=["res://.godot/imported/cutting-board_wooden_cutting_board_diff.jpg-3dacff3c5b781a5f7711ee5940644c4b.ctex"]
+dest_files=["res://.godot/imported/cutting-board_wooden_cutting_board_diff.jpg-3dacff3c5b781a5f7711ee5940644c4b.s3tc.ctex", "res://.godot/imported/cutting-board_wooden_cutting_board_diff.jpg-3dacff3c5b781a5f7711ee5940644c4b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

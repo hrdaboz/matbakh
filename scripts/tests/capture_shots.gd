@@ -57,8 +57,10 @@ func _ready() -> void:
 	var jug := _find_item("water-jug")
 	if jug != null:
 		inter.simulate_grab(jug)
-		inter.simulate_move_to(Vector3(-0.90, 1.16, -1.52))
-		jug.set_pour_tilt(0.58)
+		inter.simulate_move_to(Vector3(-0.96, 1.285, -1.54))
+		jug.set_pour_tilt(0.62)
+		jug.update_pour_arc(Vector3(-1.08, 1.04, -1.54))
+		CookingEffects.spawn_pour_splash(kitchen, Vector3(-1.08, 1.04, -1.54), false)
 	cam.focus_station("stove", true)
 	await _wait_frames(3)
 	if jug != null:
@@ -73,10 +75,13 @@ func _ready() -> void:
 	await _wait_frames(2)
 	await _save_shot(out_dir + "/05_spices_macro.png")
 
-	# Shot 5: Serving station & evening lighting mood
+	# Shot 5: Serving station & recessed kitchen sink with running faucet water
 	SimBus.toggle_lighting_mood()
+	var bw := kitchen.get_node_or_null("CopperWashingBasin/BasinWaterSurface")
+	if bw != null and bw.has_method("set_faucet_running"):
+		bw.call("set_faucet_running", true, 0.0)
 	cam.focus_station("serving", true)
-	await _wait_frames(2)
+	await _wait_frames(4)
 	await _save_shot(out_dir + "/04_serving_evening.png")
 
 	print("SCREENSHOTS_SAVED_TO=%s" % out_dir)

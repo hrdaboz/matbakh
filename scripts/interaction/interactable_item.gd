@@ -30,6 +30,7 @@ var _raw_visual: Node3D = null
 var _cut_chunks_root: Node3D = null
 var _cut_stage: int = 0
 var _pour_stream: MeshInstance3D = null
+var _settle_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -37,11 +38,32 @@ func _ready() -> void:
 	home_rotation = rotation
 	contact_monitor = true
 	max_contacts_reported = 4
-	linear_damp = 4.2
-	angular_damp = 8.5
+	linear_damp = 5.0
+	angular_damp = 10.0
 	can_sleep = true
 	continuous_cd = true
+	axis_lock_angular_x = true
+	axis_lock_angular_z = true
+	var pmat := PhysicsMaterial.new()
+	pmat.friction = 0.92
+	pmat.bounce = 0.0
+	physics_material_override = pmat
 	_ensure_highlight_ring()
+
+
+func _physics_process(delta: float) -> void:
+	if is_held or freeze or sleeping:
+		_settle_timer = 0.0
+		return
+	if linear_velocity.length_squared() < 0.0016 and angular_velocity.length_squared() < 0.0025:
+		_settle_timer += delta
+		if _settle_timer >= 0.20:
+			linear_velocity = Vector3.ZERO
+			angular_velocity = Vector3.ZERO
+			sleeping = true
+			_settle_timer = 0.0
+	else:
+		_settle_timer = 0.0
 
 
 func _ensure_highlight_ring() -> void:
@@ -91,20 +113,103 @@ func setup_visuals(raw_node: Node3D, sliced_node: Node3D = null, ring_radius: fl
 func _create_pour_stream_mesh() -> void:
 	_pour_stream = MeshInstance3D.new()
 	_pour_stream.name = "PourStream"
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.008
-	cyl.bottom_radius = 0.014
-	cyl.height = 0.24
-	_pour_stream.mesh = cyl
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.55, 0.84, 0.94, 0.78)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = 0.1
-	_pour_stream.material_override = mat
-	_pour_stream.position = Vector3(-0.14, 0.12, 0.0)
-	_pour_stream.rotation = Vector3(0.0, 0.0, -0.45)
+	_pour_stream.top_level = true
+	_pour_stream.mesh = ArrayMesh.new()
+	var stream_shader := load("res://assets/shaders/liquid_stream.gdshader") as Shader
+	var is_oil: bool = (pour_liquid_id == "cooking-oil")
+	if stream_shader != null:
+		var smat := ShaderMaterial.new()
+		smat.shader = stream_shader
+		smat.set_shader_parameter("stream_color", Color(0.88, 0.66, 0.18, 0.86) if is_oil else Color(0.54, 0.86, 0.97, 0.72))
+		smat.set_shader_parameter("highlight_color", Color(1.0, 0.90, 0.54, 0.95) if is_oil else Color(0.95, 0.99, 1.0, 0.94))
+		_pour_stream.material_override = smat
+	else:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.88, 0.68, 0.22, 0.84) if is_oil else Color(0.55, 0.84, 0.94, 0.74)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.roughness = 0.06
+		_pour_stream.material_override = mat
 	_pour_stream.visible = false
 	add_child(_pour_stream)
+
+
+func update_pour_arc(target_world: Vector3) -> void:
+	if _pour_stream == null:
+		return
+	if pour_tilt_rad < 0.35 or liquid_remaining_ml <= 0.0:
+		_pour_stream.visible = false
+		return
+
+	var local_spout := Vector3(-0.04, 0.18, 0.0) if item_id == "prep-cooking-oil" else Vector3(-0.085, 0.23, 0.0)
+	var p0: Vector3 = global_transform * local_spout
+	var p1: Vector3 = target_world
+	if p1.y >= p0.y - 0.02:
+		p1.y = p0.y - 0.18
+
+	var mesh := _pour_stream.mesh as ArrayMesh
+	if mesh == null:
+		mesh = ArrayMesh.new()
+		_pour_stream.mesh = mesh
+	mesh.clear_surfaces()
+
+	var rings: int = 10
+	var sides: int = 8
+	var pts: Array[Vector3] = []
+	for i in range(rings + 1):
+		var t: float = float(i) / float(rings)
+		var px: float = lerpf(p0.x, p1.x, t)
+		var pz: float = lerpf(p0.z, p1.z, t)
+		# Realistic gravity fall curve (gentle horizontal exit -> steeper vertical drop)
+		var grav_t: float = t * t * 0.74 + t * 0.26
+		var py: float = lerpf(p0.y, p1.y, grav_t)
+		pts.append(Vector3(px, py, pz))
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ring_verts: Array[Array] = []
+	for i in range(rings + 1):
+		var t: float = float(i) / float(rings)
+		var tangent: Vector3
+		if i < rings:
+			tangent = (pts[i + 1] - pts[i]).normalized()
+		else:
+			tangent = (pts[i] - pts[i - 1]).normalized()
+		var side_a: Vector3 = tangent.cross(Vector3.FORWARD)
+		if side_a.length_squared() < 0.01:
+			side_a = tangent.cross(Vector3.RIGHT)
+		side_a = side_a.normalized()
+		var side_b: Vector3 = tangent.cross(side_a).normalized()
+		# Stream thins as fluid accelerates downward under gravity
+		var r: float = lerpf(0.011, 0.0055, t)
+		var circle: Array[Vector3] = []
+		for s in range(sides):
+			var ang: float = (float(s) / float(sides)) * TAU
+			circle.append(pts[i] + (side_a * cos(ang) + side_b * sin(ang)) * r)
+		ring_verts.append(circle)
+
+	for i in range(rings):
+		var t0: float = float(i) / float(rings)
+		var t1: float = float(i + 1) / float(rings)
+		for s in range(sides):
+			var ns: int = (s + 1) % sides
+			var u0: float = float(s) / float(sides)
+			var u1: float = float(s + 1) / float(sides)
+			var a: Vector3 = ring_verts[i][s]
+			var b: Vector3 = ring_verts[i][ns]
+			var c: Vector3 = ring_verts[i + 1][ns]
+			var d: Vector3 = ring_verts[i + 1][s]
+			var n_tri: Vector3 = (b - a).cross(c - a).normalized()
+			st.set_normal(n_tri)
+			st.set_uv(Vector2(u0, t0)); st.add_vertex(a)
+			st.set_uv(Vector2(u1, t0)); st.add_vertex(b)
+			st.set_uv(Vector2(u1, t1)); st.add_vertex(c)
+			st.set_uv(Vector2(u0, t0)); st.add_vertex(a)
+			st.set_uv(Vector2(u1, t1)); st.add_vertex(c)
+			st.set_uv(Vector2(u0, t1)); st.add_vertex(d)
+
+	st.commit(mesh)
+	_pour_stream.global_transform = Transform3D.IDENTITY
+	_pour_stream.visible = true
 
 
 func set_hovered(hovered: bool, color: Color = Color("#F5C353")) -> void:
@@ -119,21 +224,33 @@ func set_hovered(hovered: bool, color: Color = Color("#F5C353")) -> void:
 
 func begin_grab() -> void:
 	is_held = true
+	is_on_cutting_board = false
 	freeze = true
 	freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	# Disable physical self-collision with resting surfaces while being carried smoothly
 	collision_layer = 0
-	SoundSynth.play_pickup()
+	if _cut_chunks_root != null and is_instance_valid(_cut_chunks_root):
+		for c in _cut_chunks_root.get_children():
+			if c is RigidBody3D:
+				(c as RigidBody3D).freeze = true
+	SoundSynth.play_pickup(global_position)
+	if is_instance_valid(GameManager) and bool(GameManager.settings.get("haptics_enabled", true)):
+		if DisplayServer.is_touchscreen_available():
+			Input.vibrate_handheld(14)
 	set_hovered(true, Color("#5CE08C"))
 
 
 func end_grab(enable_gravity: bool = true) -> void:
 	is_held = false
 	pour_tilt_rad = 0.0
+	_settle_timer = 0.0
 	if _pour_stream != null:
 		_pour_stream.visible = false
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	rotation = Vector3(0.0, rotation.y, 0.0)
 	_restore_collision_layer()
 	if enable_gravity:
 		freeze = false
@@ -180,7 +297,10 @@ func apply_cut_swipe(amount: float, swipe_dir: Vector3 = Vector3(1.0, 0.0, 0.22)
 		return false
 
 	cut_progress = clampf(cut_progress + amount, 0.0, 1.0)
-	SoundSynth.play_knife_chop()
+	SoundSynth.play_knife_chop(global_position)
+	if is_instance_valid(GameManager) and bool(GameManager.settings.get("haptics_enabled", true)):
+		if DisplayServer.is_touchscreen_available():
+			Input.vibrate_handheld(22)
 	var ing_col: Color = ing_spec.get("color", Color("#E2B96E"))
 	var done_cut: bool = cut_progress >= 1.0
 
@@ -210,8 +330,7 @@ func apply_cut_swipe(amount: float, swipe_dir: Vector3 = Vector3(1.0, 0.0, 0.22)
 			_raw_visual.visible = false
 			_sliced_visual.visible = true
 		SimBus.emit_signal("ingredient_prepped", item_id, ingredient_id, prep_state)
-		if ingredient_id == "yellow-onion":
-			SimBus.notify_onion_cut()
+		SimBus.notify_item_cut(ingredient_id)
 		SimBus.emit_feedback("تم تقطيع %s إلى %s!" % [display_name_ar, RecipeDB.get_prep_label_ar(prep_state)], "success")
 		return true
 	else:
@@ -223,7 +342,7 @@ func _perform_mesh_slice(cut_normal_world: Vector3, base_col: Color) -> void:
 	if _visual_root == null or _raw_visual == null:
 		return
 	var cross_mat := MeshSlicer.make_cross_section_material(ingredient_id, base_col)
-	var plane_origin: Vector3 = global_position + Vector3(0.0, 0.025, 0.0)
+	var plane_origin: Vector3 = global_position + Vector3(0.0, 0.024, 0.0)
 	var world_plane := Plane(cut_normal_world, cut_normal_world.dot(plane_origin))
 	var local_n: Vector3 = (_visual_root.global_transform.basis.transposed() * cut_normal_world).normalized()
 
@@ -241,59 +360,75 @@ func _perform_mesh_slice(cut_normal_world: Vector3, base_col: Color) -> void:
 		_cut_chunks_root.name = "SlicedChunksRoot"
 		_visual_root.add_child(_cut_chunks_root)
 
-		var u_node: Node3D = res["upper"]
-		var l_node: Node3D = res["lower"]
-		_cut_chunks_root.add_child(u_node)
-		_cut_chunks_root.add_child(l_node)
-		var sep := local_n * 0.038
-		var tilt_axis := local_n.cross(Vector3.UP).normalized()
-		var tw := create_tween().set_parallel(true)
-		tw.tween_property(u_node, "position", sep, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-		tw.tween_property(l_node, "position", -sep, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-		if tilt_axis.length_squared() > 0.1:
-			tw.tween_property(u_node, "rotation", tilt_axis * -0.44, 0.18)
-			tw.tween_property(l_node, "rotation", tilt_axis * 0.44, 0.18)
+		_spawn_physical_cut_piece(res["upper"], Vector3.ZERO, Vector3.ZERO, local_n, 1.0)
+		_spawn_physical_cut_piece(res["lower"], Vector3.ZERO, Vector3.ZERO, -local_n, 1.0)
 		_cut_stage = 1
 	elif _cut_chunks_root != null and is_instance_valid(_cut_chunks_root):
 		var old_chunks: Array[Node3D] = []
 		for c in _cut_chunks_root.get_children():
 			if c is Node3D:
 				old_chunks.append(c as Node3D)
-		var new_chunks: Array[Node3D] = []
-		var next_sep := local_n * 0.030
-		var tilt_axis2 := local_n.cross(Vector3.UP).normalized()
+		var new_count: int = 0
 		for ch in old_chunks:
-			var ch_res := MeshSlicer.slice_node_hierarchy(ch, world_plane, cross_mat)
+			var piece_vis := ch.get_node_or_null("PieceVisual") as Node3D
+			var target_node: Node3D = piece_vis if piece_vis != null else ch
+			var ch_res := MeshSlicer.slice_node_hierarchy(target_node, world_plane, cross_mat)
 			if bool(ch_res.get("sliced", false)):
-				var u2: Node3D = ch_res["upper"]
-				var l2: Node3D = ch_res["lower"]
-				u2.position = ch.position
-				u2.rotation = ch.rotation
-				l2.position = ch.position
-				l2.rotation = ch.rotation
-				new_chunks.append(u2)
-				new_chunks.append(l2)
-				_cut_chunks_root.add_child(u2)
-				_cut_chunks_root.add_child(l2)
+				var p_pos: Vector3 = ch.position
+				var p_rot: Vector3 = ch.rotation
+				_spawn_physical_cut_piece(ch_res["upper"], p_pos, p_rot, local_n, 1.0)
+				_spawn_physical_cut_piece(ch_res["lower"], p_pos, p_rot, -local_n, 1.0)
 				ch.queue_free()
-				var tw2 := create_tween().set_parallel(true)
-				tw2.tween_property(u2, "position", u2.position + next_sep, 0.16).set_ease(Tween.EASE_OUT)
-				tw2.tween_property(l2, "position", l2.position - next_sep, 0.16).set_ease(Tween.EASE_OUT)
-				if tilt_axis2.length_squared() > 0.1:
-					tw2.tween_property(u2, "rotation", u2.rotation + tilt_axis2 * -0.35, 0.16)
-					tw2.tween_property(l2, "rotation", l2.rotation + tilt_axis2 * 0.35, 0.16)
-		if not new_chunks.is_empty():
+				new_count += 2
+		if new_count > 0:
 			_cut_stage = 2
+
+
+func _spawn_physical_cut_piece(vis_node: Node3D, local_pos: Vector3, local_rot: Vector3, push_dir: Vector3, spin_sign: float) -> void:
+	var rb := RigidBody3D.new()
+	rb.name = "SlicedPiece"
+	rb.mass = 0.08
+	rb.collision_layer = 0
+	rb.collision_mask = 1 # Collides cleanly with cutting board & countertops
+	rb.linear_damp = 2.4
+	rb.angular_damp = 4.2
+	rb.continuous_cd = true
+	rb.position = local_pos + push_dir * 0.008 + Vector3(0.0, 0.006, 0.0)
+	rb.rotation = local_rot
+
+	vis_node.name = "PieceVisual"
+	rb.add_child(vis_node)
+
+	var cs := CollisionShape3D.new()
+	cs.shape = MeshSlicer.build_piece_collision_shape(vis_node)
+	rb.add_child(cs)
+
+	_cut_chunks_root.add_child(rb)
+
+	# Real physical blade wedge separation + gentle board tumble
+	var impulse := (push_dir * 0.065) + Vector3(0.0, 0.032, 0.0)
+	var torque_axis := push_dir.cross(Vector3.UP).normalized()
+	rb.apply_central_impulse(impulse)
+	if torque_axis.length_squared() > 0.1:
+		rb.apply_torque_impulse(torque_axis * (0.0022 * spin_sign))
 
 
 func mark_washed() -> void:
 	if prep_state == RecipeDB.PrepState.RAW or prep_state == RecipeDB.PrepState.MEASURED:
 		prep_state = RecipeDB.PrepState.WASHED
-	if ingredient_id == "basmati-rice":
-		SimBus.notify_rice_washed()
-	SoundSynth.play_drop_in_pot(true)
+	SimBus.notify_item_washed(ingredient_id)
+	SoundSynth.play_water_rinse(global_position)
 	SimBus.emit_signal("ingredient_prepped", item_id, ingredient_id, prep_state)
-	SimBus.emit_feedback("تم غسل %s في حوض الغسل النحاسي!" % display_name_ar, "success")
+	SimBus.emit_feedback("تم غسل %s تحت صنبور الماء!" % display_name_ar, "success")
+
+
+func replenish_stock_from_pantry() -> void:
+	## Smoothly resets an ingredient back to fresh stock at home position after being dropped in a vessel.
+	reset_to_home(false)
+	if _visual_root != null:
+		_visual_root.scale = Vector3.ONE * 0.05
+		var tw := create_tween()
+		tw.tween_property(_visual_root, "scale", Vector3.ONE, 0.28).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 
 
 func reset_to_home(make_dynamic: bool = true) -> void:

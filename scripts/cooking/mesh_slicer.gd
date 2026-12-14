@@ -1,11 +1,10 @@
 class_name MeshSlicer
 extends RefCounted
-## Pure GDScript port of cj-dimaggio/godot-slicer for Godot 4.x (Desktop + Android APK).
-## Splits any 3D Mesh / Node3D hierarchy along a world-space cutting Plane:
-## - Handles all 5 face-plane intersection cases with barycentric UV & normal interpolation.
-## - Triangulates closed cross-section caps via Andrew's Monotone Chain convex hull.
-## - Verifies triangle winding automatically against original face / plane normals.
+## Hybrid CSG + Plane Mesh Slicer for MATBAKH:
+## Uses PiCode9560's Godot 4 Concave Mesh Slicer (CSGCombiner3D) for crisp watertight
+## concave/convex cuts with automatic UV-fitted cross-sections, with geometric fallback.
 
+const ConcaveSlicer := preload("res://addons/concave_mesh_slicer/concave_mesh_slicer.gd")
 const EPS: float = 0.00001
 
 
@@ -89,11 +88,28 @@ static func slice_node_hierarchy(src_root: Node3D, world_plane: Plane, cross_mat
 			continue
 		var rel_xform: Transform3D = inv_root * mi.global_transform
 		var local_plane: Plane = _world_plane_to_local(world_plane, mi.global_transform)
-		var res: Dictionary = slice_by_plane(mi.mesh, local_plane, cross_mat if cross_mat != null else _get_default_mat(mi), mi.material_override)
-		if bool(res.get("sliced", false)):
+		var eff_cross_mat: Material = cross_mat if cross_mat != null else _get_default_mat(mi)
+		var outer_mat: Material = mi.material_override if mi.material_override != null else _get_default_mat(mi)
+
+		# Primary: CSG ConcaveMeshSlicer (clean solid caps with fitted UVs)
+		var slice_xf := _plane_to_slice_transform(local_plane)
+		var csg_halves: Array[ArrayMesh] = ConcaveSlicer.slice_mesh(slice_xf, mi.mesh, eff_cross_mat, outer_mat)
+		var u_mesh: Mesh = null
+		var l_mesh: Mesh = null
+		var did_slice: bool = false
+		if csg_halves.size() == 2:
+			l_mesh = csg_halves[0] # SUBTRACTION removes z >= 0 -> leaves -normal (lower)
+			u_mesh = csg_halves[1] # INTERSECTION keeps z >= 0 -> leaves +normal (upper)
+			did_slice = true
+		else:
+			var res: Dictionary = slice_by_plane(mi.mesh, local_plane, eff_cross_mat, mi.material_override)
+			if bool(res.get("sliced", false)):
+				u_mesh = res["upper_mesh"]
+				l_mesh = res["lower_mesh"]
+				did_slice = true
+
+		if did_slice:
 			any_sliced = true
-			var u_mesh: Mesh = res["upper_mesh"]
-			var l_mesh: Mesh = res["lower_mesh"]
 			if u_mesh != null and u_mesh.get_surface_count() > 0:
 				var umi := MeshInstance3D.new()
 				umi.mesh = u_mesh
@@ -105,7 +121,7 @@ static func slice_node_hierarchy(src_root: Node3D, world_plane: Plane, cross_mat
 				lmi.transform = rel_xform
 				lower_root.add_child(lmi)
 		else:
-			# Uncut mesh (or non-sliceable tray/plate): keep on whichever side its origin sits on
+			# Uncut mesh (or missed plane): keep on whichever side its origin sits on
 			var side_dist: float = local_plane.distance_to(Vector3.ZERO)
 			var dup := MeshInstance3D.new()
 			dup.mesh = mi.mesh
@@ -120,6 +136,15 @@ static func slice_node_hierarchy(src_root: Node3D, world_plane: Plane, cross_mat
 				lower_root.add_child(dup)
 
 	return {"upper": upper_root, "lower": lower_root, "sliced": any_sliced}
+
+
+static func _plane_to_slice_transform(p: Plane) -> Transform3D:
+	var z_axis: Vector3 = p.normal.normalized()
+	var up_ref: Vector3 = Vector3.UP if absf(z_axis.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
+	var x_axis: Vector3 = up_ref.cross(z_axis).normalized()
+	var y_axis: Vector3 = z_axis.cross(x_axis).normalized()
+	var origin: Vector3 = z_axis * p.d
+	return Transform3D(Basis(x_axis, y_axis, z_axis), origin)
 
 
 static func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
@@ -520,6 +545,8 @@ static func _add_faces_surface(mesh: ArrayMesh, faces: Array[CutFace], mat: Mate
 
 	for i in range(faces.size()):
 		var f: CutFace = faces[i]
+		if (f.v1 - f.v0).cross(f.v2 - f.v0).length_squared() < 1e-11:
+			continue
 		var base: int = i * 3
 		verts[base] = f.v0
 		verts[base + 1] = f.v1
@@ -533,13 +560,30 @@ static func _add_faces_surface(mesh: ArrayMesh, faces: Array[CutFace], mat: Mate
 			uvs[base + 1] = f.uv1
 			uvs[base + 2] = f.uv2
 
+	# Compact if degenerate triangles were skipped
+	var valid_verts := PackedVector3Array()
+	var valid_norms := PackedVector3Array()
+	var valid_uvs := PackedVector2Array()
+	for i in range(faces.size()):
+		var f2: CutFace = faces[i]
+		if (f2.v1 - f2.v0).cross(f2.v2 - f2.v0).length_squared() < 1e-11:
+			continue
+		valid_verts.append(f2.v0); valid_verts.append(f2.v1); valid_verts.append(f2.v2)
+		if use_n:
+			valid_norms.append(f2.n0); valid_norms.append(f2.n1); valid_norms.append(f2.n2)
+		if use_uv:
+			valid_uvs.append(f2.uv0); valid_uvs.append(f2.uv1); valid_uvs.append(f2.uv2)
+
+	if valid_verts.is_empty():
+		return
+
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_VERTEX] = valid_verts
 	if use_n:
-		arrays[Mesh.ARRAY_NORMAL] = norms
+		arrays[Mesh.ARRAY_NORMAL] = valid_norms
 	if use_uv:
-		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_TEX_UV] = valid_uvs
 
 	var idx: int = mesh.get_surface_count()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -547,38 +591,101 @@ static func _add_faces_surface(mesh: ArrayMesh, faces: Array[CutFace], mat: Mate
 		mesh.surface_set_material(idx, mat)
 
 
+static func build_piece_collision_shape(piece_root: Node3D) -> Shape3D:
+	var pts := PackedVector3Array()
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(piece_root, meshes)
+	var inv_root := piece_root.transform.affine_inverse()
+	for mi in meshes:
+		if mi.mesh == null:
+			continue
+		var xf := inv_root * mi.transform
+		for s in range(mi.mesh.get_surface_count()):
+			var arr := mi.mesh.surface_get_arrays(s)
+			if arr.size() > Mesh.ARRAY_VERTEX and arr[Mesh.ARRAY_VERTEX] != null:
+				var va: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var step: int = maxi(1, va.size() / 48)
+				for k in range(0, va.size(), step):
+					pts.append(xf * va[k])
+	if pts.size() >= 8:
+		var conv := ConvexPolygonShape3D.new()
+		conv.points = pts
+		return conv
+	var fallback := BoxShape3D.new()
+	fallback.size = Vector3(0.032, 0.024, 0.032)
+	return fallback
+
+
+static var _cross_tex_cache: Dictionary = {}
+
+
 static func make_cross_section_material(ingredient_id: String, base_col: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
-	mat.roughness = 0.42
+	mat.roughness = 0.28 if ingredient_id in ["tomato", "lemon", "yellow-onion", "lamb-chunks"] else 0.48
 	mat.metallic = 0.02
+	mat.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
 
-	var grad := Gradient.new()
-	match ingredient_id:
-		"yellow-onion":
-			grad.colors = PackedColorArray([Color("#FFF9DF"), Color("#E6C067"), Color("#FFF7D6"), Color("#DFB454"), Color("#FFFBE8")])
-			grad.offsets = PackedFloat32Array([0.0, 0.28, 0.54, 0.80, 1.0])
-		"tomato":
-			grad.colors = PackedColorArray([Color("#F38963"), Color("#C93224"), Color("#F5BA72"), Color("#BA2B1F"), Color("#D9422C")])
-			grad.offsets = PackedFloat32Array([0.0, 0.32, 0.58, 0.84, 1.0])
-		"lemon":
-			grad.colors = PackedColorArray([Color("#FFFBE0"), Color("#F2D43C"), Color("#FFF59E"), Color("#E3BA2B"), Color("#F9E77C")])
-			grad.offsets = PackedFloat32Array([0.0, 0.30, 0.62, 0.88, 1.0])
-		"potato":
-			grad.colors = PackedColorArray([Color("#F8EBC4"), Color("#EFE0AD"), Color("#E2CF95")])
-			grad.offsets = PackedFloat32Array([0.0, 0.65, 1.0])
-		"lamb-chunks":
-			grad.colors = PackedColorArray([Color("#A8352E"), Color("#D99B92"), Color("#8F2621"), Color("#7B1E1A")])
-			grad.offsets = PackedFloat32Array([0.0, 0.35, 0.72, 1.0])
-		_:
-			grad.colors = PackedColorArray([base_col.lightened(0.32), base_col.lightened(0.12), base_col])
-			grad.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+	if _cross_tex_cache.has(ingredient_id):
+		mat.albedo_texture = _cross_tex_cache[ingredient_id] as Texture2D
+		return mat
 
-	var tex := GradientTexture2D.new()
-	tex.gradient = grad
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	tex.width = 128
-	tex.height = 128
+	var sz: int = 128
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var half: float = float(sz - 1) * 0.5
+	for y in range(sz):
+		for x in range(sz):
+			var nx: float = (float(x) - half) / half
+			var ny: float = (float(y) - half) / half
+			var r: float = sqrt(nx * nx + ny * ny)
+			var ang: float = atan2(ny, nx)
+			var col: Color = base_col
+			match ingredient_id:
+				"yellow-onion":
+					# Realistic concentric papery-cream onion rings
+					var ring_wave: float = sin(r * 34.0) * 0.5 + 0.5
+					var ring_line: float = smoothstep_val(0.82, 0.98, ring_wave)
+					col = Color("#FAF3D8").lerp(Color("#DFBE6B"), ring_line * 0.85)
+					if r < 0.14:
+						col = Color("#EFE2A8")
+					elif r > 0.90:
+						col = Color("#C98932")
+				"tomato":
+					# Juicy tomato flesh + radial seed locules + pale seeds
+					var seg: float = absf(sin(ang * 2.5))
+					var in_pocket: bool = (r > 0.24 and r < 0.72 and seg > 0.42)
+					col = Color("#DC412E") if not in_pocket else Color("#A82218")
+					if in_pocket and sin(r * 28.0) > 0.55 and cos(ang * 10.0) > 0.45:
+						col = Color("#F5D882")
+					elif r < 0.18:
+						col = Color("#ED8A68")
+				"lemon":
+					# Crisp radial citrus segments with pith rind
+					if r > 0.86:
+						col = Color("#E8C838")
+					elif r > 0.76:
+						col = Color("#FAF6E4")
+					else:
+						var spoke: float = absf(sin(ang * 4.0))
+						col = Color("#FAF5DB") if (spoke < 0.11 or r < 0.10) else Color("#F5DC4A").lerp(Color("#FFF28C"), sin(r * 16.0) * 0.25 + 0.25)
+				"lamb-chunks":
+					# Ruby meat fibers + white marbling veins
+					var vein: float = smoothstep_val(0.76, 0.95, sin(nx * 14.0 + ny * 9.0) * cos(ny * 17.0 - nx * 6.0))
+					col = Color("#8D221D").lerp(Color("#E5BBB2"), vein * 0.75)
+				"potato":
+					var starch: float = sin(r * 18.0) * 0.04
+					col = Color("#F4E7BC").lerp(Color("#BC9454"), smoothstep_val(0.86, 1.0, r))
+					col = col.lightened(maxf(0.0, starch))
+				_:
+					var grain: float = sin(r * 22.0) * 0.08
+					col = base_col.lightened(0.24 + grain)
+			img.set_pixel(x, y, col)
+
+	var tex := ImageTexture.create_from_image(img)
+	_cross_tex_cache[ingredient_id] = tex
 	mat.albedo_texture = tex
 	return mat
+
+
+static func smoothstep_val(e0: float, e1: float, x: float) -> float:
+	var t := clampf((x - e0) / maxf(0.0001, e1 - e0), 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)

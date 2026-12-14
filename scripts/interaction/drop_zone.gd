@@ -68,7 +68,8 @@ func can_accept(item: InteractableItem) -> bool:
 		"cutting_board":
 			return item.kind == "ingredient" and bool(RecipeDB.INGREDIENTS.get(item.ingredient_id, {}).get("cuttable", false))
 		"washing_basin":
-			return item.kind == "ingredient" and bool(RecipeDB.INGREDIENTS.get(item.ingredient_id, {}).get("washable", false))
+			# Allow ingredients, water jug, cookware (pots/pans/kettles), utensils, and lids inside the sink
+			return item.kind in ["ingredient", "cookware", "utensil", "lid"]
 	return false
 
 
@@ -82,10 +83,41 @@ func handle_drop(item: InteractableItem) -> bool:
 
 	match zone_type:
 		"washing_basin":
-			CookingEffects.spawn_rice_pour(get_tree().current_scene, global_position, true)
+			var tap_spot := Vector3(global_position.x, 0.85, global_position.z - 0.085)
+			if item.utensil_type == "water-jug":
+				item.liquid_remaining_ml = 1800.0
+				CookingEffects.spawn_water_wash(get_tree().current_scene, tap_spot, false)
+				SoundSynth.play_water_rinse(tap_spot)
+				SimBus.emit_feedback("تمت تعبئة إبريق الماء من الصنبور (1800 مل)!", "success")
+				item.teleport_kinematic(item.home_position + Vector3(0.0, 0.004, 0.0), item.home_rotation)
+				item.end_grab(true)
+				return true
+
+			if item.kind in ["cookware", "utensil", "lid"]:
+				# Seat pots, pans, kettles, and utensils cleanly on the recessed sink floor (Y = 0.749)
+				var sink_floor_pos := Vector3(
+					clampf(item.global_position.x, global_position.x - 0.14, global_position.x + 0.14),
+					global_position.y - 0.150,
+					clampf(item.global_position.z, global_position.z - 0.10, global_position.z + 0.10)
+				)
+				var flat_rot := Vector3(0.0, item.home_rotation.y, 0.0)
+				item.teleport_kinematic(sink_floor_pos, flat_rot)
+				item.end_grab(false)
+				SimBus.emit_feedback("وُضع %s داخل الحوض." % item.display_name_ar, "info")
+				return true
+
+			CookingEffects.spawn_water_wash(get_tree().current_scene, tap_spot, item.ingredient_id == "basmati-rice")
 			item.mark_washed()
-			item.end_grab(true)
-			item.teleport_kinematic(item.home_position + Vector3(0.0, 0.02, 0.0), item.home_rotation)
+			item.end_grab(false)
+			# Brief natural rinse directly under the running faucet stream
+			item.teleport_kinematic(Vector3(global_position.x, 0.85, global_position.z - 0.085), Vector3.ZERO)
+			var tw := item.create_tween()
+			tw.tween_interval(0.32)
+			tw.tween_callback(func():
+				if is_instance_valid(item) and not item.is_held:
+					item.teleport_kinematic(item.home_position + Vector3(0.0, 0.004, 0.0), item.home_rotation)
+					item.end_grab(true)
+			)
 			return true
 
 		"cutting_board":
@@ -132,7 +164,7 @@ func handle_drop(item: InteractableItem) -> bool:
 						CookingEffects.spawn_pot_drop_splash(get_tree().current_scene, global_position, ing_col, has_liq)
 				item.end_grab(false)
 				if added:
-					item.teleport_kinematic(item.home_position + Vector3(0.0, 0.01, 0.0), item.home_rotation)
+					item.replenish_stock_from_pantry()
 				return added
 
 	return false

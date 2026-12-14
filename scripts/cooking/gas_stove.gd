@@ -125,22 +125,31 @@ func _build_burners_and_knobs() -> void:
 		add_child(flame_grp)
 		_flame_groups[slot] = flame_grp
 
-		var flame_mat := StandardMaterial3D.new()
-		flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		flame_mat.albedo_color = Color(0.25, 0.66, 1.0, 0.88)
-		flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var flame_shader := load("res://assets/shaders/gas_flame.gdshader") as Shader
 
 		for i in range(12):
 			var ang: float = (float(i) / 12.0) * TAU
 			var tongue := MeshInstance3D.new()
 			var cone := CylinderMesh.new()
 			cone.top_radius = 0.001
-			cone.bottom_radius = 0.009
-			cone.height = 0.028
+			cone.bottom_radius = 0.010
+			cone.height = 0.030
+			cone.radial_segments = 8
+			cone.rings = 3
 			tongue.mesh = cone
-			tongue.material_override = flame_mat
-			tongue.position = Vector3(cos(ang) * 0.055, 0.01, sin(ang) * 0.055)
-			tongue.rotation = Vector3(0.0, -ang, -0.22)
+			if flame_shader != null:
+				var smat := ShaderMaterial.new()
+				smat.shader = flame_shader
+				smat.set_shader_parameter("phase_offset", float(i) * 0.72)
+				tongue.material_override = smat
+			else:
+				var flame_mat := StandardMaterial3D.new()
+				flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				flame_mat.albedo_color = Color(0.25, 0.66, 1.0, 0.88)
+				flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				tongue.material_override = flame_mat
+			tongue.position = Vector3(cos(ang) * 0.054, 0.012, sin(ang) * 0.054)
+			tongue.rotation = Vector3(0.0, -ang, -0.26)
 			flame_grp.add_child(tongue)
 
 		var light := OmniLight3D.new()
