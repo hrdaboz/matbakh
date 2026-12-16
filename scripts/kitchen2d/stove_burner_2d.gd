@@ -24,7 +24,7 @@ func set_heat_level(lvl: int) -> void:
 
 
 func is_dial_hit(global_pt: Vector2) -> bool:
-	return global_pt.distance_to(global_position + dial_offset) <= _dial_radius + 14.0
+	return global_pt.distance_to(global_position + dial_offset) <= _dial_radius + 18.0
 
 
 func set_dial_hovered(h: bool) -> void:

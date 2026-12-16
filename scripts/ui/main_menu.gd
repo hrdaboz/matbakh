@@ -120,6 +120,29 @@ func _ready() -> void:
 		GameManager.wallet_changed.connect(_refresh_ui)
 	_build_menu_ui()
 	_refresh_ui()
+	if get_viewport() != null and not get_viewport().size_changed.is_connected(_apply_responsive_layout):
+		get_viewport().size_changed.connect(_apply_responsive_layout)
+	_apply_responsive_layout()
+
+
+func _apply_responsive_layout() -> void:
+	if _ui_root == null or get_viewport() == null:
+		return
+	var ins: Dictionary = {"left": 0.0, "top": 0.0, "right": 0.0, "bottom": 0.0}
+	if is_instance_valid(GameManager) and GameManager.has_method("get_safe_area_insets"):
+		ins = GameManager.get_safe_area_insets(get_viewport())
+	_ui_root.offset_left = float(ins.get("left", 0.0))
+	_ui_root.offset_top = float(ins.get("top", 0.0))
+	_ui_root.offset_right = -float(ins.get("right", 0.0))
+	_ui_root.offset_bottom = -float(ins.get("bottom", 0.0))
+
+	var vp_sz: Vector2 = get_viewport().get_visible_rect().size
+	var avail_w: float = maxf(480.0, vp_sz.x - float(ins.get("left", 0.0)) - float(ins.get("right", 0.0)))
+	var dock := _ui_root.get_node_or_null("BottomLobbyDock") as Control
+	if dock != null:
+		var ds: float = clampf((avail_w - 24.0) / 1090.0, 0.56, 1.0)
+		dock.pivot_offset = Vector2(avail_w * 0.5, 98.0)
+		dock.scale = Vector2(ds, ds)
 
 
 func _load_arabic_font() -> void:
@@ -774,6 +797,7 @@ func _make_dock_tile(name_key: String, icon_file: String, on_press: Callable, al
 
 func _build_bottom_dock() -> void:
 	var dock := HBoxContainer.new()
+	dock.name = "BottomLobbyDock"
 	dock.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	dock.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	dock.offset_top = -108
@@ -852,7 +876,7 @@ func _build_bottom_dock() -> void:
 
 
 func _build_recipe_mode_popup() -> void:
-	# Dedicated full-screen coastal Map Page: ONLY the background art + "المرحلة 1" button beside "فاصوليا".
+	# Dedicated full-screen coastal Map Page: keeps exact 16:9 aspect alignment so Stage 1 never drifts.
 	_menu_overlay = Control.new()
 	_menu_overlay.name = "MapFullPage"
 	_menu_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -860,14 +884,29 @@ func _build_recipe_mode_popup() -> void:
 	_menu_overlay.visible = false
 	_modal_layer.add_child(_menu_overlay)
 
+	var map_sea_backdrop := ColorRect.new()
+	map_sea_backdrop.name = "MapBackdropFill"
+	map_sea_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	map_sea_backdrop.color = Color("#184E68")
+	map_sea_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_menu_overlay.add_child(map_sea_backdrop)
+
+	var map_aspect := AspectRatioContainer.new()
+	map_aspect.name = "MapAspectFrame"
+	map_aspect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	map_aspect.ratio = 16.0 / 9.0
+	map_aspect.stretch_mode = AspectRatioContainer.STRETCH_FIT
+	map_aspect.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	map_aspect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_menu_overlay.add_child(map_aspect)
+
 	var map_img := TextureRect.new()
 	map_img.name = "MapBackground"
-	map_img.set_anchors_preset(Control.PRESET_FULL_RECT)
 	map_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	map_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	map_img.stretch_mode = TextureRect.STRETCH_SCALE
 	map_img.texture = _load_tex("res://assets/ui/map/yemen_map_bg.png")
 	map_img.mouse_filter = Control.MOUSE_FILTER_STOP
-	_menu_overlay.add_child(map_img)
+	map_aspect.add_child(map_img)
 
 	_map_stage1_btn = Button.new()
 	_map_stage1_btn.name = "Stage1Btn"
@@ -889,7 +928,7 @@ func _build_recipe_mode_popup() -> void:
 		_selected_mode = "guided"
 		_on_start_pressed()
 	)
-	_menu_overlay.add_child(_map_stage1_btn)
+	map_img.add_child(_map_stage1_btn)
 
 
 func _unhandled_input(event: InputEvent) -> void:

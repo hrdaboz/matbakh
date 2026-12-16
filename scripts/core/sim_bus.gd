@@ -36,6 +36,7 @@ var last_evaluation: Dictionary = {}
 
 # Compatibility & active recipe milestone flags
 var rice_washed: bool = false
+var rice_strained: bool = false
 var onion_cut: bool = false
 var pot_base_ready: bool = false
 var rice_added_to_pot: bool = false
@@ -46,6 +47,7 @@ var active_vessel_id: String = "brass-pot-large"
 
 var prep_stats: Dictionary = {
 	"rice_washed": false,
+	"rice_strained": false,
 	"cut_items_count": 0,
 	"cut_ingredients": {},
 	"washed_ingredients": {},
@@ -94,6 +96,7 @@ func reset_simulation(recipe_id_override: String = "") -> void:
 	_last_served_vessel_id = ""
 
 	rice_washed = false
+	rice_strained = false
 	onion_cut = false
 	pot_base_ready = false
 	rice_added_to_pot = false
@@ -101,6 +104,7 @@ func reset_simulation(recipe_id_override: String = "") -> void:
 	zurbian_served = false
 	prep_stats = {
 		"rice_washed": false,
+		"rice_strained": false,
 		"soak_duration_s": 0.0,
 		"peak_water_ml": 0.0,
 		"raw_uncut_added": 0,
@@ -373,6 +377,12 @@ func notify_rice_washed() -> void:
 	_evaluate_progression()
 
 
+func notify_rice_strained() -> void:
+	rice_strained = true
+	prep_stats["rice_strained"] = true
+	_evaluate_progression()
+
+
 func notify_item_washed(ingredient_id: String) -> void:
 	var w: Dictionary = prep_stats["washed_ingredients"]
 	w[ingredient_id] = true
@@ -451,9 +461,10 @@ func _evaluate_progression() -> void:
 
 	var any_lit_for_pot: bool = not pot.burner_slot.is_empty() and int(burners.get(pot.burner_slot, 0)) >= 1
 	var burner_lvl_req: int = 2 if current_recipe_id in ["adeni_zurbian", "taizzi_zurbian", "yafii_mandi", "sanaani_fahsah", "shabwani_madhbi"] else 1
-	var has_spices: bool = pot.has_ingredient("zurbian-spices") or pot.has_ingredient("turmeric-cardamom") or pot.has_ingredient("saffron") or pot.has_ingredient("garlic") or pot.has_ingredient("fresh-ginger")
+	var has_spices: bool = pot.has_ingredient("zurbian-spices") or pot.has_ingredient("turmeric-cardamom") or pot.has_ingredient("saffron") or pot.has_ingredient("garlic") or pot.has_ingredient("fresh-ginger") or pot.has_ingredient("ghee")
 	var checks_ok := {
 		"rice_washed": (not bool(recipe.get("needs_wash", false))) or (rice_washed and cur_soak_s >= target_soak_s * 0.95),
+		"rice_strained": (not bool(recipe.get("needs_wash", false))) or rice_strained,
 		"onion_cut": onion_cut or cur_cuts >= maxi(1, target_cuts),
 		"cuts_met": cur_cuts >= target_cuts,
 		"primary_on_burner": not pot.burner_slot.is_empty(),

@@ -96,13 +96,15 @@ static func step_vessel(vessel: VesselState, spec: Dictionary, burner_level: int
 	if active_level > 0 and next_temp > eq_temp and vessel.temperature_c <= eq_temp:
 		next_temp = eq_temp
 
-	# Aqueous liquid evaporation above boiling point (100 C)
+	# Aqueous liquid evaporation & boiling-point latent heat cap near ~100-102 C while water remains
 	if vessel.liquid_ml > 1.0 and next_temp > 100.0:
 		var evap_factor: float = 0.42 if vessel.is_lid_open else 0.13
 		var evap_ml: float = minf(vessel.liquid_ml, (next_temp - 100.0) * evap_factor * dt)
 		vessel.liquid_ml = maxf(0.0, vessel.liquid_ml - evap_ml)
 		events["boiling"] = true
 		next_temp -= evap_ml * 0.02
+		if vessel.liquid_ml > 15.0:
+			next_temp = minf(next_temp, 102.0)
 
 	vessel.temperature_c = next_temp
 

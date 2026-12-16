@@ -41,6 +41,8 @@ var progression: Dictionary = {
 
 func _ready() -> void:
 	load_save()
+	if DisplayServer.get_name() != "headless" and OS.get_name() in ["Android", "iOS"]:
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE)
 
 
 func tr_text(ar: String, en: String) -> String:
@@ -394,4 +396,30 @@ func evaluate_dish(recipe_id: String, vessel: ThermalModel.VesselState, elapsed_
 			"cuts": cut_count, "target_cuts": target_cuts,
 			"doneness": vessel.cooking_progress, "target_doneness": t_done,
 		},
+	}
+
+
+func get_safe_area_insets(vp: Viewport = null) -> Dictionary:
+	## Returns top/bottom/left/right display cutout & system bar margins in current viewport units.
+	var empty := {"left": 0.0, "top": 0.0, "right": 0.0, "bottom": 0.0}
+	if DisplayServer.get_name() == "headless":
+		return empty
+	var win_sz: Vector2i = DisplayServer.window_get_size()
+	if win_sz.x <= 0 or win_sz.y <= 0:
+		return empty
+	var safe: Rect2i = DisplayServer.get_display_safe_area()
+	if safe.size.x <= 0 or safe.size.y <= 0:
+		return empty
+	var vp_sz := Vector2(1280.0, 720.0)
+	if vp != null:
+		var vr := vp.get_visible_rect().size
+		if vr.x > 0.0 and vr.y > 0.0:
+			vp_sz = vr
+	var sx: float = vp_sz.x / float(win_sz.x)
+	var sy: float = vp_sz.y / float(win_sz.y)
+	return {
+		"left": clampf(float(maxi(0, safe.position.x)) * sx, 0.0, 88.0),
+		"top": clampf(float(maxi(0, safe.position.y)) * sy, 0.0, 64.0),
+		"right": clampf(float(maxi(0, win_sz.x - safe.end.x)) * sx, 0.0, 88.0),
+		"bottom": clampf(float(maxi(0, win_sz.y - safe.end.y)) * sy, 0.0, 64.0),
 	}

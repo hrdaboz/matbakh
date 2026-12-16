@@ -184,13 +184,24 @@ const INGREDIENTS: Dictionary = {
 		"color": Color("#8BD4EA"),
 	},
 	"cooking-oil": {
-		"name_ar": "سمن / زيت طبخ",
-		"name_en": "Ghee / Cooking Oil",
-		"default_ml": 75.0,
+		"name_ar": "زيت طبخ",
+		"name_en": "Cooking Oil",
+		"default_ml": 15.0,
+		"dose_count": 2,
 		"is_liquid": true,
 		"cuttable": false,
 		"washable": false,
 		"color": Color("#E0B348"),
+	},
+	"ghee": {
+		"name_ar": "سمن بلدي يمني",
+		"name_en": "Yemeni Ghee",
+		"default_ml": 15.0,
+		"dose_count": 2,
+		"is_liquid": true,
+		"cuttable": false,
+		"washable": false,
+		"color": Color("#E8A820"),
 	},
 	"yogurt": {
 		"name_ar": "لبن زبادي",
@@ -204,7 +215,8 @@ const INGREDIENTS: Dictionary = {
 	"zurbian-spices": {
 		"name_ar": "بهارات الزربيان العدني",
 		"name_en": "Adeni Zurbian Spices",
-		"default_grams": 24.0,
+		"default_grams": 8.0,
+		"dose_count": 2,
 		"is_liquid": false,
 		"cuttable": false,
 		"washable": false,
@@ -213,7 +225,8 @@ const INGREDIENTS: Dictionary = {
 	"saffron": {
 		"name_ar": "زعفران منقوع",
 		"name_en": "Saffron Infusion",
-		"default_ml": 60.0,
+		"default_ml": 20.0,
+		"dose_count": 2,
 		"is_liquid": true,
 		"cuttable": false,
 		"washable": false,
@@ -222,7 +235,8 @@ const INGREDIENTS: Dictionary = {
 	"turmeric-cardamom": {
 		"name_ar": "كركم وهيل",
 		"name_en": "Turmeric & Cardamom",
-		"default_grams": 18.0,
+		"default_grams": 6.0,
+		"dose_count": 2,
 		"is_liquid": false,
 		"cuttable": false,
 		"washable": false,
@@ -327,35 +341,44 @@ const EQUIPMENT_SPECS: Dictionary = {
 const ADENI_ZURBIAN_STAGES: Array[Dictionary] = [
 	{
 		"id": "wash_and_chop",
-		"title_ar": "الخطوة ١/٥ · تجهيز البصل والبطاطس ونقع الأرز",
-		"title_en": "Step 1/5 · Prep Onions, Potatoes & Soak Rice",
-		"instruction_ar": "اغسل أرز البسمتي وانقعه بالصحفة، وقطّع البصل إلى شرائح طويلة رفيعة وقطّع لحم العجل والبطاطس على اللوح.",
-		"instruction_en": "Wash and soak basmati rice in the Sahfah, and slice onions into long thin strips and cut meat & potatoes on the board.",
+		"title_ar": "الخطوة ١/٦ · تجهيز البصل والبطاطس ونقع الأرز",
+		"title_en": "Step 1/6 · Prep Onions, Potatoes & Soak Rice",
+		"instruction_ar": "اغسل أرز البسمتي وانقعه بالصحفة، وقطّع البصل إلى شرائح طويلة رفيعة وقطّع اللحم والبطاطس على اللوح.",
+		"instruction_en": "Wash and soak basmati rice in the Sahfah, and slice onions, meat & potatoes on the board.",
 		"focus_station": "prep",
 		"checks": ["rice_washed", "onion_cut", "cuts_met"],
 	},
 	{
+		"id": "strain_rice",
+		"title_ar": "الخطوة ٢/٦ · شن الأرز بمشن الأرز",
+		"title_en": "Step 2/6 · Strain Soaked Rice in Mesh Strainer",
+		"instruction_ar": "اسحب مشن الأرز المعلّق إلى الصحفة لشنّ الأرز المنقوع وتصفيته من الماء تماماً.",
+		"instruction_en": "Drag the hanging Rice Strainer to the Sahfah bowl to drain & strain the soaked rice.",
+		"focus_station": "prep",
+		"checks": ["rice_strained"],
+	},
+	{
 		"id": "add_base_to_pot",
-		"title_ar": "الخطوة ٢/٥ · قلي البصل وتتبيل اللحم وإضافة البطاطس",
-		"title_en": "Step 2/5 · Fry Onions, Marinate Meat & Add Potatoes",
-		"instruction_ar": "أضف البصل المقلي وقطع اللحم المتبلة بالزبادي والثوم والزنجبيل والبهارات والبطاطس وأعواد القرفة إلى القدر.",
-		"instruction_en": "Add fried onions, yogurt-spiced marinated meat with garlic, ginger & spices, potatoes, and cinnamon sticks to the pot.",
+		"title_ar": "الخطوة ٣/٦ · إخراج القدر وطهي البصل واللحم",
+		"title_en": "Step 3/6 · Place Pot & Add Onion, Lamb & Potato",
+		"instruction_ar": "أخرج القدر من الدولاب وضعه على الموقد، ثم أضف البصل المقطع واللحم والبطاطس والبهارات.",
+		"instruction_en": "Take the Pot from the cabinet onto the stove, then add sliced onion, lamb, potatoes & spices.",
 		"focus_station": "overview",
 		"checks": ["pot_has_onion", "pot_has_protein"],
 	},
 	{
 		"id": "pour_water",
-		"title_ar": "الخطوة ٣/٥ · إضافة كوبين من الماء الساخن للحم",
-		"title_en": "Step 3/5 · Pour Hot Water for Simmering Meat",
-		"instruction_ar": "اسكب الماء الساخن تدريجياً من الإبريق إلى القدر لإكمال طبخ اللحم والبطاطس مع بقاء صلصة غنية.",
-		"instruction_en": "Gradually pour hot water from the jug into the pot to cook the meat and potatoes with rich sauce.",
+		"title_ar": "الخطوة ٤/٦ · إضافة أكواب الماء الساخن للحم",
+		"title_en": "Step 4/6 · Add Water Cups to the Pot",
+		"instruction_ar": "أضف أكواب الماء من دولاب المكونات إلى القدر بحسب الحاجة حتى تصل للكمية المطلوبة.",
+		"instruction_en": "Take water cups from the Pantry Cabinet and pour into the pot as needed.",
 		"focus_station": "stove",
 		"checks": ["pot_has_liquid"],
 	},
 	{
 		"id": "heat_and_stir",
-		"title_ar": "الخطوة ٤/٥ · طهي اللحم والبطاطس حتى الطراوة",
-		"title_en": "Step 4/5 · Cook Meat & Potatoes Until Tender",
+		"title_ar": "الخطوة ٥/٦ · طهي اللحم والبطاطس حتى الطراوة",
+		"title_en": "Step 5/6 · Cook Meat & Potatoes Until Tender",
 		"instruction_ar": "أشعل الموقد وحرّك اللحم والبطاطس بالملعقة الخشبية حتى يتشرب النكهات ويقترب اللحم من النضج الكامل.",
 		"instruction_en": "Light the burner and stir the meat and potatoes until well-browned and tender with rich sauce at the bottom.",
 		"focus_station": "stove",
@@ -363,10 +386,10 @@ const ADENI_ZURBIAN_STAGES: Array[Dictionary] = [
 	},
 	{
 		"id": "rice_cover_serve",
-		"title_ar": "الخطوة ٥/٥ · تركيب الزربيان والتخمير والتبخير والتقديم",
-		"title_en": "Step 5/5 · Layer Saffron Rice, Steam, Smoke & Serve",
-		"instruction_ar": "وزّع الأرز نصف المسلوق والزعفران المنقوع والبصل المقلي والسمن، وأغلق القدر للتخمير والتبخير بالفحم ثم قدّمه ساخناً!",
-		"instruction_en": "Layer parboiled rice, steeped saffron, fried onions & ghee, seal to steam & charcoal-smoke, then serve hot!",
+		"title_ar": "الخطوة ٦/٦ · إضافة الأرز المصفّى والتخمير والتقديم",
+		"title_en": "Step 6/6 · Add Strained Rice, Steam & Serve",
+		"instruction_ar": "أضف الأرز المصفّى من المشن والزعفران والسمن، وأغلق القدر بغطائه للنضج ثم قدّمه في الطبق!",
+		"instruction_en": "Pour strained rice from the mesh strainer, saffron & ghee, cover with the lid to steam, then serve!",
 		"focus_station": "overview",
 		"checks": ["pot_has_rice", "pot_cooked", "dish_served"],
 	},
@@ -680,35 +703,44 @@ const ADENI_ZURBIAN_FULL_RECIPE: Dictionary = {
 const ZURBIAN_STAGES: Array[Dictionary] = [
 	{
 		"id": "wash_and_chop",
-		"title_ar": "الخطوة ١/٥ · نقع الأرز وتقطيع المكونات",
-		"title_en": "Step 1/5 · Soak Rice & Chop Prep",
+		"title_ar": "الخطوة ١/٦ · نقع الأرز وتقطيع المكونات",
+		"title_en": "Step 1/6 · Soak Rice & Chop Prep",
 		"instruction_ar": "ضع الأرز بالصحفة واغمره بالماء حتى يكتمل زمن النقع الحقيقي، وقطّع البصل والبطاطس واللحم على اللوح.",
 		"instruction_en": "Submerge rice in the Sahfah for the full soak time, and slice onion, potato & lamb on the board.",
 		"focus_station": "prep",
 		"checks": ["rice_washed", "onion_cut", "cuts_met"],
 	},
 	{
+		"id": "strain_rice",
+		"title_ar": "الخطوة ٢/٦ · شن الأرز بمشن الأرز",
+		"title_en": "Step 2/6 · Pour Rice into Strainer to Drain",
+		"instruction_ar": "ضع مشن الأرز في الحوض ثم اسكب الأرز المنقوع من الصحفة داخل المشن لتصفية الماء!",
+		"instruction_en": "Place the Rice Strainer in the sink, then pour the soaked rice from the Sahfah INTO the strainer to drain!",
+		"focus_station": "prep",
+		"checks": ["rice_strained"],
+	},
+	{
 		"id": "add_base_to_pot",
-		"title_ar": "الخطوة ٢/٥ · وضع اللحم والبصل والمقادير",
-		"title_en": "Step 2/5 · Add Chopped Meat & Onion",
-		"instruction_ar": "أضف الكمية المطلوبة من البصل المقطع واللحم المفروم والبطاطس والبهارات إلى القدر.",
-		"instruction_en": "Add the required amount of sliced onion, chopped lamb, potato, and spices to the pot.",
+		"title_ar": "الخطوة ٣/٦ · إخراج القدر ووضع اللحم والبصل",
+		"title_en": "Step 3/6 · Place Pot & Add Chopped Meat & Onion",
+		"instruction_ar": "أخرج القدر من الدولاب وضعه على الموقد ثم أضف البصل المقطع واللحم والبطاطس والبهارات.",
+		"instruction_en": "Take the Pot from the cabinet onto the burner, then add sliced onion, chopped lamb, potato, and spices.",
 		"focus_station": "overview",
 		"checks": ["pot_has_onion", "pot_has_protein"],
 	},
 	{
 		"id": "pour_water",
-		"title_ar": "الخطوة ٣/٥ · ضبط كمية الماء المطلوبة",
-		"title_en": "Step 3/5 · Pour Exact Water Amount",
-		"instruction_ar": "اسكب الماء من الإبريق داخل القدر حتى تصل للكمية المطلوبة على العداد ثم أعده.",
-		"instruction_en": "Pour water from the jug into the pot to match the target milliliters on the meter.",
+		"title_ar": "الخطوة ٤/٦ · ضبط كمية الماء بأكواب الماء",
+		"title_en": "Step 4/6 · Add Water Cups as Needed",
+		"instruction_ar": "أضف أكواب الماء من دولاب المكونات داخل القدر بحسب الحاجة حتى تصل للكمية المطلوبة.",
+		"instruction_en": "Add water cups from the cabinet into the pot until reaching the target milliliters.",
 		"focus_station": "stove",
 		"checks": ["pot_has_liquid"],
 	},
 	{
 		"id": "heat_and_stir",
-		"title_ar": "الخطوة ٤/٥ · النار والتحريك لمدة كافية",
-		"title_en": "Step 4/5 · Heat & Stir Duration",
+		"title_ar": "الخطوة ٥/٦ · النار والتحريك لمدة كافية",
+		"title_en": "Step 5/6 · Heat & Stir Duration",
 		"instruction_ar": "أشعل الموقد وحرّك بالملعقة الخشبية داخل القدر حتى تستوفي مدة التحريك المطلوبة.",
 		"instruction_en": "Turn on the burner and stir continuously until the required stir duration is met.",
 		"focus_station": "stove",
@@ -716,10 +748,10 @@ const ZURBIAN_STAGES: Array[Dictionary] = [
 	},
 	{
 		"id": "rice_cover_serve",
-		"title_ar": "الخطوة ٥/٥ · الأرز المنقوع والتغطية والتقديم",
-		"title_en": "Step 5/5 · Add Soaked Rice, Cook & Serve",
-		"instruction_ar": "أضف الأرز المنقوع، ثم غطِّ القدر بالغطاء حتى يكتمل النضج تماماً، ثم اسكبه في طبق التقديم!",
-		"instruction_en": "Add the soaked rice, cover with the lid to finish cooking, and serve onto the platter!",
+		"title_ar": "الخطوة ٦/٦ · الأرز المصفّى والتغطية والتقديم",
+		"title_en": "Step 6/6 · Add Strained Rice, Cook & Serve",
+		"instruction_ar": "أضف الأرز المصفّى من المشن، ثم غطِّ القدر بالغطاء حتى يكتمل النضج، ثم قدّمه في الطبق!",
+		"instruction_en": "Pour strained rice from the strainer, cover with the lid to finish cooking, and serve!",
 		"focus_station": "overview",
 		"checks": ["pot_has_rice", "pot_cooked", "dish_served"],
 	},
@@ -852,7 +884,7 @@ const RECIPES: Dictionary = {
 		"xp_reward": 160,
 		"thumb": "adeni_zurbian.jpg",
 		"score_ingredients": ["yellow-onion", "lamb-chunks", "basmati-rice", "potato", "water"],
-		"bonus_spices": ["garlic", "fresh-ginger", "lemon", "zurbian-spices", "turmeric-cardamom", "saffron", "cooking-oil"],
+		"bonus_spices": ["garlic", "fresh-ginger", "lemon", "zurbian-spices", "turmeric-cardamom", "saffron", "cooking-oil", "ghee"],
 		"stages": ADENI_ZURBIAN_STAGES,
 		"full_recipe": ADENI_ZURBIAN_FULL_RECIPE,
 	},
@@ -1197,7 +1229,7 @@ const RECIPES: Dictionary = {
 		"xp_reward": 300,
 		"thumb": "adeni_zurbian.jpg",
 		"score_ingredients": ["basmati-rice", "lamb-chunks", "yellow-onion", "tomato", "garlic", "water"],
-		"bonus_spices": ["saffron", "turmeric-cardamom", "fresh-ginger", "cooking-oil"],
+		"bonus_spices": ["saffron", "turmeric-cardamom", "fresh-ginger", "cooking-oil", "ghee"],
 		"stages": ZURBIAN_STAGES,
 	},
 	"shabwani_madhbi": {
@@ -1286,35 +1318,44 @@ const RECIPES: Dictionary = {
 		"stages": [
 			{
 				"id": "kabsa_prep",
-				"title_ar": "الخطوة ١/٤ · نقع الأرز 5ث وتقطيع 4 مكونات",
-				"title_en": "Step 1/4 · 5s Rice Soak & 4 Cuts",
+				"title_ar": "الخطوة ١/٥ · نقع الأرز 5ث وتقطيع 4 مكونات",
+				"title_en": "Step 1/5 · 5s Rice Soak & 4 Cuts",
 				"instruction_ar": "انقع 450غ أرز بالصحفة 5 ثوانٍ وقطّع البصل والطماطم واللحم والثوم على اللوح.",
 				"instruction_en": "Soak 450g rice for 5s and chop onion, tomato, lamb, and garlic.",
 				"focus_station": "prep",
 				"checks": ["rice_washed", "onion_cut", "cuts_met"],
 			},
 			{
+				"id": "kabsa_strain",
+				"title_ar": "الخطوة ٢/٥ · شن الأرز بمشن الأرز",
+				"title_en": "Step 2/5 · Strain Rice in Mesh Strainer",
+				"instruction_ar": "اسحب مشن الأرز المعلّق إلى الصحفة لشنّ الأرز المنقوع وتصفيته تماماً.",
+				"instruction_en": "Drag the hanging Rice Strainer onto the Sahfah bowl to strain the rice.",
+				"focus_station": "prep",
+				"checks": ["rice_strained"],
+			},
+			{
 				"id": "kabsa_pot",
-				"title_ar": "الخطوة ٢/٤ · المقادير المضبوطة والماء 450 مل",
-				"title_en": "Step 2/4 · Fill Pot & Exact 450 ml",
-				"instruction_ar": "أضف المكونات المقطعة والبهارات إلى القدر المطلي واسكب نحو 450 مل ماء.",
-				"instruction_en": "Add chopped base, spices, and ~450 ml water into the stock pot.",
+				"title_ar": "الخطوة ٣/٥ · المقادير المضبوطة وأكواب الماء",
+				"title_en": "Step 3/5 · Fill Pot & Exact 450 ml Water",
+				"instruction_ar": "أخرج القدر من الدولاب وأضف المكونات المقطعة والبهارات وأكواب الماء (نحو 450 مل).",
+				"instruction_en": "Take the Pot from the cabinet and add chopped base, spices, and water cups (~450 ml).",
 				"focus_station": "stove",
 				"checks": ["pot_has_onion", "pot_has_protein", "pot_has_liquid"],
 			},
 			{
 				"id": "kabsa_cook",
-				"title_ar": "الخطوة ٣/٤ · إضافة الأرز والطهي والتحريك 8ث",
-				"title_en": "Step 3/4 · Add Rice, Stir 8s & Cook",
-				"instruction_ar": "أضف الأرز المنقوع، أشعل النار، حرّك 8 ثوانٍ وغطِّ القدر حتى 90% نضج!",
-				"instruction_en": "Add soaked rice, ignite burner, stir 8s, and cook covered to 90%+!",
+				"title_ar": "الخطوة ٤/٥ · إضافة الأرز المصفّى والطهي والتحريك 8ث",
+				"title_en": "Step 4/5 · Add Strained Rice, Stir 8s & Cook",
+				"instruction_ar": "أضف الأرز المصفّى من المشن، أشعل النار، حرّك 8 ثوانٍ وغطِّ القدر حتى 90% نضج!",
+				"instruction_en": "Add strained rice from strainer, ignite burner, stir 8s, and cook covered to 90%+!",
 				"focus_station": "stove",
 				"checks": ["burner_lit", "pot_stirred", "pot_has_rice", "pot_cooked"],
 			},
 			{
 				"id": "kabsa_serve",
-				"title_ar": "الخطوة ٤/٤ · التقديم النهائي",
-				"title_en": "Step 4/4 · Final Plating",
+				"title_ar": "الخطوة ٥/٥ · التقديم النهائي",
+				"title_en": "Step 5/5 · Final Plating",
 				"instruction_ar": "اسحب القدر لطبق التقديم لإكمال المرحلة العاشرة والأخيرة!",
 				"instruction_en": "Bring pot to serving dish to finish Stage 10!",
 				"focus_station": "serving",
@@ -1368,6 +1409,56 @@ static func get_restaurant(rest_id: String) -> Dictionary:
 
 static func get_recipe(recipe_id: String) -> Dictionary:
 	return RECIPES.get(recipe_id, RECIPES["adeni_zurbian"])
+
+
+static func get_recipe_pantry_manifest(recipe_id: String, mode: String = "guided") -> Array[Dictionary]:
+	## Returns ONLY the exact cookware & ingredients needed for the active recipe,
+	## with limited stock counts (or unlimited -1 in free sandbox).
+	var unlimited: bool = (mode == "sandbox" or recipe_id == "sandbox")
+	var rec: Dictionary = get_recipe(recipe_id)
+	var prim: String = String(rec.get("primary_vessel", "brass-pot-large"))
+	var targets: Dictionary = rec.get("targets", {})
+	var water_ml: float = float(targets.get("water_ml", 250.0))
+	var cups_needed: int = -1 if unlimited else maxi(1, int(ceil(water_ml / 250.0)))
+
+	var out: Array[Dictionary] = []
+	if unlimited:
+		out.append({"id": "pot-tool", "ar": "القدر والغطاء", "en": "Pot & Lid", "sprite": "pot_with_lid", "kind": "cookware", "stock": -1})
+		out.append({"id": "tea-kettle-tool", "ar": "الكتلي", "en": "Kettle", "sprite": "tea_kettle", "kind": "cookware", "stock": -1})
+		out.append({"id": "rice-strainer-tool", "ar": "مشن الأرز", "en": "Rice Strainer", "sprite": "rice_strainer", "kind": "utensil", "stock": -1})
+		out.append({"id": "water", "ar": "كوب ماء", "en": "Water Cup", "sprite": "water_cup", "kind": "ingredient", "stock": -1})
+		for iid: String in [
+			"basmati-rice", "yellow-onion", "lamb-chunks", "tomato", "potato",
+			"garlic", "fresh-ginger", "lemon", "green-chili",
+			"zurbian-spices", "turmeric-cardamom", "saffron", "cooking-oil", "ghee"
+		]:
+			out.append({"id": iid, "stock": -1})
+		return out
+
+	if prim == "brass-pot-medium":
+		out.append({"id": "tea-kettle-tool", "ar": "الكتلي", "en": "Kettle", "sprite": "tea_kettle", "kind": "cookware", "stock": 1})
+	else:
+		var eq_nm_ar: String = String(EQUIPMENT_SPECS.get(prim, {}).get("name_ar", "القدر")) + " وغطاؤه"
+		var eq_nm_en: String = String(EQUIPMENT_SPECS.get(prim, {}).get("name_en", "Pot")) + " & Lid"
+		out.append({"id": "pot-tool", "ar": eq_nm_ar, "en": eq_nm_en, "sprite": "pot_with_lid", "kind": "cookware", "stock": 1})
+
+	if bool(rec.get("needs_wash", false)):
+		out.append({"id": "rice-strainer-tool", "ar": "مشن الأرز", "en": "Rice Strainer", "sprite": "rice_strainer", "kind": "utensil", "stock": 1})
+
+	out.append({"id": "water", "ar": "كوب ماء", "en": "Water Cup", "sprite": "water_cup", "kind": "ingredient", "stock": cups_needed})
+
+	var seen := {"water": true}
+	var all_ids: Array = []
+	all_ids.append_array(rec.get("score_ingredients", []))
+	all_ids.append_array(rec.get("bonus_spices", []))
+	for raw_id in all_ids:
+		var sid := String(raw_id)
+		if seen.has(sid):
+			continue
+		seen[sid] = true
+		var dose_cnt: int = int(INGREDIENTS.get(sid, {}).get("dose_count", 0))
+		out.append({"id": sid, "stock": maxi(1, dose_cnt) if dose_cnt > 0 else 1})
+	return out
 
 
 static func get_prep_label_ar(state: int) -> String:

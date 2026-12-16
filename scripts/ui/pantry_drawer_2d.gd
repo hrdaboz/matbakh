@@ -7,6 +7,10 @@ extends Control
 signal ingredient_spawn_requested(ingredient_id: String, global_pos: Vector2)
 
 const PANTRY_ITEMS: Array[Dictionary] = [
+	{"id": "pot-tool", "ar": "القدر والغطاء", "en": "Pot & Lid", "sprite": "pot_with_lid", "kind": "cookware"},
+	{"id": "tea-kettle-tool", "ar": "الكتلي", "en": "Kettle", "sprite": "tea_kettle", "kind": "cookware"},
+	{"id": "rice-strainer-tool", "ar": "مشن الأرز", "en": "Strainer", "sprite": "rice_strainer", "kind": "utensil"},
+	{"id": "water", "ar": "كوب ماء", "en": "Water Cup", "sprite": "water_cup", "kind": "ingredient"},
 	{"id": "basmati-rice", "ar": "أرز بسمتي", "en": "Rice", "sprite": "rice_bowl", "kind": "ingredient"},
 	{"id": "yellow-onion", "ar": "بصل أصفر", "en": "Onion", "sprite": "onion_raw", "kind": "ingredient"},
 	{"id": "lamb-chunks", "ar": "لحم ضأن", "en": "Lamb", "sprite": "lamb_raw", "kind": "ingredient"},
@@ -16,10 +20,11 @@ const PANTRY_ITEMS: Array[Dictionary] = [
 	{"id": "fresh-ginger", "ar": "زنجبيل", "en": "Ginger", "sprite": "ginger_raw", "kind": "ingredient"},
 	{"id": "lemon", "ar": "ليمون طازج", "en": "Lemon", "sprite": "lemon_raw", "kind": "ingredient"},
 	{"id": "green-chili", "ar": "فلفل حار", "en": "Chili", "sprite": "chili_raw", "kind": "ingredient"},
-	{"id": "zurbian-spices", "ar": "بهارات زربيان", "en": "Spices", "sprite": "spice_zurbian", "kind": "spice"},
-	{"id": "turmeric-cardamom", "ar": "كركم وهيل", "en": "Cardamom", "sprite": "spice_turmeric", "kind": "spice"},
-	{"id": "saffron", "ar": "زعفران", "en": "Saffron", "sprite": "spice_saffron", "kind": "spice"},
-	{"id": "cooking-oil", "ar": "زيت وسمن", "en": "Oil", "sprite": "cooking_oil", "kind": "spice"},
+	{"id": "zurbian-spices", "ar": "بهارات زربيان", "en": "Spices", "sprite": "spoon_zurbian", "kind": "spice"},
+	{"id": "turmeric-cardamom", "ar": "كركم وهيل", "en": "Cardamom", "sprite": "spoon_turmeric", "kind": "spice"},
+	{"id": "saffron", "ar": "زعفران", "en": "Saffron", "sprite": "spoon_saffron", "kind": "spice"},
+	{"id": "cooking-oil", "ar": "زيت طبخ", "en": "Oil", "sprite": "spoon_oil", "kind": "spice"},
+	{"id": "ghee", "ar": "سمن بلدي", "en": "Ghee", "sprite": "spoon_ghee", "kind": "spice"},
 ]
 
 class KnifeBadgeIcon extends Control:
@@ -51,6 +56,12 @@ var is_open: bool = false
 var _font: Font = null
 var _drawer_wrap: Control
 var _toggle_btn: Button
+var _tray_panel: PanelContainer = null
+var _tray_scroll: ScrollContainer = null
+var _tray_hbox: HBoxContainer = null
+var _slot_stock: Dictionary = {}
+var _slot_buttons: Dictionary = {}
+var _slot_badges: Dictionary = {}
 var _tex_cache: Dictionary = {}
 var _closed_y: float = 662.0
 var _open_y: float = 532.0
@@ -124,8 +135,8 @@ func _build_drawer() -> void:
 	name = "PantryDrawer"
 	set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	layout_direction = Control.LAYOUT_DIRECTION_LTR
-	offset_left = 120.0
-	offset_right = -120.0
+	offset_left = 16.0
+	offset_right = -16.0
 	offset_top = -58.0
 	offset_bottom = 140.0
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -184,7 +195,9 @@ func _build_drawer() -> void:
 	left_vb.add_child(tray_center)
 
 	var tray := PanelContainer.new()
+	_tray_panel = tray
 	tray.custom_minimum_size = Vector2(1008.0, 134.0)
+	tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var tray_sb := _sb(Color("#5C351B"), 16, Color("#C9924A"), 3, 0)
 	tray_sb.corner_radius_bottom_left = 0
 	tray_sb.corner_radius_bottom_right = 0
@@ -194,21 +207,104 @@ func _build_drawer() -> void:
 	tray.add_theme_stylebox_override("panel", tray_sb)
 	tray_center.add_child(tray)
 
-	var hbox := HBoxContainer.new()
-	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	hbox.add_theme_constant_override("separation", 4)
-	tray.add_child(hbox)
+	var scroll := ScrollContainer.new()
+	_tray_scroll = scroll
+	scroll.custom_minimum_size = Vector2(996.0, 114.0)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	tray.add_child(scroll)
 
-	for spec: Dictionary in PANTRY_ITEMS:
-		var ing_id: String = String(spec["id"])
+	var hbox := HBoxContainer.new()
+	_tray_hbox = hbox
+	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.add_theme_constant_override("separation", 4)
+	scroll.add_child(hbox)
+
+	rebuild_from_sim()
+	if is_instance_valid(SimBus) and not SimBus.reset_requested.is_connected(_on_sim_reset):
+		SimBus.reset_requested.connect(_on_sim_reset)
+	if is_instance_valid(GameManager) and not GameManager.recipe_selected.is_connected(_on_recipe_changed):
+		GameManager.recipe_selected.connect(_on_recipe_changed)
+
+	_update_handle_label()
+	if get_viewport() != null and not get_viewport().size_changed.is_connected(_update_responsive_layout):
+		get_viewport().size_changed.connect(_update_responsive_layout)
+	_update_responsive_layout()
+
+
+func _on_sim_reset() -> void:
+	call_deferred("rebuild_from_sim")
+
+
+func _on_recipe_changed(_rid: String) -> void:
+	call_deferred("rebuild_from_sim")
+
+
+func rebuild_from_sim() -> void:
+	var r_id: String = SimBus.current_recipe_id if is_instance_valid(SimBus) else "adeni_zurbian"
+	var mode: String = GameManager.game_mode if is_instance_valid(GameManager) else "guided"
+	rebuild_for_recipe(r_id, mode)
+
+
+func _find_catalog_spec(ing_id: String) -> Dictionary:
+	for s: Dictionary in PANTRY_ITEMS:
+		if String(s["id"]) == ing_id:
+			return s
+	return {}
+
+
+func _apply_stock_badge(ing_id: String) -> void:
+	var st: int = int(_slot_stock.get(ing_id, -1))
+	var btn := _slot_buttons.get(ing_id) as Button
+	var b_lbl := _slot_badges.get(ing_id) as Label
+	if b_lbl != null:
+		if st < 0:
+			b_lbl.text = "∞"
+			b_lbl.add_theme_color_override("font_color", Color("#FFF3B8"))
+		elif st > 0:
+			b_lbl.text = "×%d" % st
+			b_lbl.add_theme_color_override("font_color", Color("#FFFFFF"))
+		else:
+			b_lbl.text = "✓"
+			b_lbl.add_theme_color_override("font_color", Color("#9AE6B4"))
+	if btn != null:
+		var empty_stock: bool = (st == 0)
+		btn.disabled = empty_stock
+		btn.modulate = Color(0.62, 0.58, 0.52, 0.72) if empty_stock else Color.WHITE
+
+
+func rebuild_for_recipe(recipe_id: String, mode: String = "guided") -> void:
+	if _tray_hbox == null:
+		return
+	for ch in _tray_hbox.get_children():
+		ch.queue_free()
+	_slot_stock.clear()
+	_slot_buttons.clear()
+	_slot_badges.clear()
+
+	var manifest: Array[Dictionary] = RecipeDB.get_recipe_pantry_manifest(recipe_id, mode)
+	for entry: Dictionary in manifest:
+		var ing_id: String = String(entry["id"])
+		var cat: Dictionary = _find_catalog_spec(ing_id)
+		if cat.is_empty():
+			continue
+		var ar_txt: String = String(entry.get("ar", cat.get("ar", ing_id)))
+		var en_txt: String = String(entry.get("en", cat.get("en", ing_id)))
+		var spr_key: String = String(entry.get("sprite", cat.get("sprite", "")))
+		var stock_cnt: int = int(entry.get("stock", -1))
+		_slot_stock[ing_id] = stock_cnt
+
 		var slot_btn := Button.new()
-		slot_btn.custom_minimum_size = Vector2(72.0, 98.0)
+		slot_btn.custom_minimum_size = Vector2(76.0, 98.0)
 		var sn := _sb(Color("#F3E6CC"), 12, Color("#A97B4B"), 2, 4)
 		var sh := _sb(Color("#FFF8E8"), 12, Color("#E3A325"), 2, 4)
 		slot_btn.add_theme_stylebox_override("normal", sn)
 		slot_btn.add_theme_stylebox_override("hover", sh)
 		slot_btn.add_theme_stylebox_override("pressed", sh)
 		slot_btn.add_theme_stylebox_override("focus", sn)
+		slot_btn.add_theme_stylebox_override("disabled", _sb(Color("#BFA888"), 12, Color("#7A5A3A"), 2, 2))
 
 		var vb := VBoxContainer.new()
 		vb.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -222,13 +318,13 @@ func _build_drawer() -> void:
 		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture = _load_tex(String(spec["sprite"]))
+		icon.texture = _load_tex(spr_key)
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(icon)
 
 		var lbl := Label.new()
 		lbl.name = "SlotLbl_%s" % ing_id
-		lbl.text = String(spec["en"] if _is_en() else spec["ar"])
+		lbl.text = en_txt if _is_en() else ar_txt
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.add_theme_font_size_override("font_size", 11)
 		lbl.add_theme_color_override("font_color", Color("#4B2E18"))
@@ -237,14 +333,50 @@ func _build_drawer() -> void:
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(lbl)
 
+		# Stock badge ("×2", "×1", "✓", or "∞")
+		var b_panel := PanelContainer.new()
+		b_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		b_panel.offset_left = -28.0
+		b_panel.offset_top = 2.0
+		b_panel.offset_right = -2.0
+		b_panel.offset_bottom = 20.0
+		b_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b_panel.add_theme_stylebox_override("panel", _sb(Color("#5B2E0A"), 8, Color("#F2C772"), 1, 0))
+		slot_btn.add_child(b_panel)
+
+		var b_lbl := Label.new()
+		b_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b_lbl.add_theme_font_size_override("font_size", 10)
+		b_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b_panel.add_child(b_lbl)
+
+		_slot_buttons[ing_id] = slot_btn
+		_slot_badges[ing_id] = b_lbl
+		_apply_stock_badge(ing_id)
+
 		slot_btn.button_down.connect(func():
+			var cur_st: int = int(_slot_stock.get(ing_id, -1))
+			if cur_st == 0:
+				return
+			if cur_st > 0:
+				_slot_stock[ing_id] = cur_st - 1
+				_apply_stock_badge(ing_id)
 			var mpos := get_global_mouse_position()
 			ingredient_spawn_requested.emit(ing_id, mpos)
-			set_open(false)
 		)
-		hbox.add_child(slot_btn)
+		_tray_hbox.add_child(slot_btn)
 
-	_update_handle_label()
+
+func _update_responsive_layout() -> void:
+	if get_viewport() == null:
+		return
+	var avail_w: float = maxf(320.0, get_viewport().get_visible_rect().size.x - 40.0)
+	if _tray_panel != null:
+		_tray_panel.custom_minimum_size = Vector2(minf(1024.0, avail_w), 134.0)
+	if _tray_scroll != null:
+		_tray_scroll.custom_minimum_size = Vector2(minf(1004.0, maxf(280.0, avail_w - 20.0)), 114.0)
+	if _toggle_btn != null:
+		_toggle_btn.custom_minimum_size = Vector2(minf(416.0, avail_w * 0.65), 58.0)
 
 
 func set_open(open: bool) -> void:

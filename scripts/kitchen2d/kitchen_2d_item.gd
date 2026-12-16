@@ -13,6 +13,8 @@ var utensil_type: String = "" # "knife" | "spoon" | "water-jug"
 var pour_liquid_id: String = "water"
 var liquid_remaining_ml: float = 1800.0
 var rice_remaining_g: float = 450.0
+var doses_remaining: int = 0
+var max_doses: int = 0
 
 var home_pos: Vector2 = Vector2.ZERO
 var hit_radius: float = 48.0

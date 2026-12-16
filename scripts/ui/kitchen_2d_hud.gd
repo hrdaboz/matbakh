@@ -155,6 +155,8 @@ const RecipeBookScript := preload("res://scripts/ui/recipe_book_modal.gd")
 const PantryDrawerScript := preload("res://scripts/ui/pantry_drawer_2d.gd")
 
 var _root: Control
+var _scroll_holder: Control = null
+var _btn_row: HBoxContainer = null
 var _arabic_font: Font = null
 var _pantry_drawer: Control = null
 var _tex_cache: Dictionary = {}
@@ -224,6 +226,31 @@ func _ready() -> void:
 	_refresh_localization()
 	_rebuild_step_dots()
 	_sync_vessel_ui()
+	if get_viewport() != null and not get_viewport().size_changed.is_connected(_apply_responsive_layout):
+		get_viewport().size_changed.connect(_apply_responsive_layout)
+	_apply_responsive_layout()
+
+
+func _apply_responsive_layout() -> void:
+	if _root == null or get_viewport() == null:
+		return
+	var ins: Dictionary = {"left": 0.0, "top": 0.0, "right": 0.0, "bottom": 0.0}
+	if is_instance_valid(GameManager) and GameManager.has_method("get_safe_area_insets"):
+		ins = GameManager.get_safe_area_insets(get_viewport())
+	_root.offset_left = float(ins.get("left", 0.0))
+	_root.offset_top = float(ins.get("top", 0.0))
+	_root.offset_right = -float(ins.get("right", 0.0))
+	_root.offset_bottom = -float(ins.get("bottom", 0.0))
+
+	var vp_sz: Vector2 = get_viewport().get_visible_rect().size
+	var avail_w: float = maxf(480.0, vp_sz.x - float(ins.get("left", 0.0)) - float(ins.get("right", 0.0)))
+	var top_scale: float = clampf(avail_w / 920.0, 0.68, 1.0)
+	if _scroll_holder != null:
+		_scroll_holder.pivot_offset = Vector2.ZERO
+		_scroll_holder.scale = Vector2(top_scale, top_scale)
+	if _btn_row != null:
+		_btn_row.pivot_offset = Vector2(396.0, 0.0)
+		_btn_row.scale = Vector2(top_scale, top_scale)
 
 
 func _load_arabic_font() -> void:
@@ -393,6 +420,7 @@ func _build_ui() -> void:
 
 	# 1. Ornate Top-Left Parchment Instruction & Telemetry Card (1.16x of 393x236 = 456x274)
 	var scroll_holder := Control.new()
+	_scroll_holder = scroll_holder
 	scroll_holder.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	scroll_holder.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	scroll_holder.offset_left = 14.0
@@ -505,6 +533,7 @@ func _build_ui() -> void:
 
 	# 2. Top-Right Extracted Game Buttons ([كتاب الوصفات] [إعادة] [⚙])
 	var btn_row := HBoxContainer.new()
+	_btn_row = btn_row
 	btn_row.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	btn_row.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	btn_row.offset_left = -410.0
@@ -598,7 +627,9 @@ func _build_ui() -> void:
 	_pantry_drawer.setup(_arabic_font)
 	_pantry_drawer.ingredient_spawn_requested.connect(func(ing_id: String, gpos: Vector2):
 		var ctrl := get_parent()
-		if ctrl != null and ctrl.has_method("spawn_and_grab_ingredient"):
+		if ctrl != null and ctrl.has_method("spawn_and_grab_ingredient_from_screen"):
+			ctrl.call("spawn_and_grab_ingredient_from_screen", ing_id, gpos)
+		elif ctrl != null and ctrl.has_method("spawn_and_grab_ingredient"):
 			ctrl.call("spawn_and_grab_ingredient", ing_id, gpos)
 	)
 	_root.add_child(_pantry_drawer)
